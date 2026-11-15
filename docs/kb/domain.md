@@ -1,0 +1,28 @@
+---
+summary: What the workflow product is and who it serves, plus the Claude Code behaviour every design here depends on.
+last_verified: 2026-11-16
+---
+
+# Product and domain
+
+## Product
+A portable agentic engineering workflow for Claude Code: rules, skills, hooks and a knowledge base that Claude follows by itself, end to end, in any coding project (D-001). It will ship as a setup skill that installs and adapts it to a project's stack (D-002).
+- **User:** a solo developer who builds the workflow from articles and from studying experienced engineers, and then uses it in their own projects.
+- **Target projects:** coding projects of any stack, so nothing may depend on one language or machine.
+- **Out of scope for now:** team or multi-user features, and anything that needs extra infrastructure (D-005).
+
+## Domain rules: how Claude Code behaves
+These facts constrain every design choice. Re-check them when Claude Code updates.
+- **Always loaded:** `CLAUDE.md` with everything it `@`-imports, and every skill's `description`. A skill's body, `references/` and `scripts/` load only when it runs.
+- **Hooks** run outside the model and cost no tokens unless they print context.
+  - `SessionStart` (sources `startup`, `resume`, `clear`, `compact`) can inject text with `hookSpecificOutput.additionalContext`.
+  - `PreCompact` stdout on success is appended to the compaction instructions, so it can steer the summary; exit code 2 blocks compaction. It cannot make Claude act. (Verified in the v2.1.312 binary.)
+  - `SessionEnd` cannot reach the model; it can only leave files for the next session.
+  - A session only loads hook settings from directories that had a settings file when it started. A newly created `.claude/settings.json` needs a new session.
+- **Auto memory** lives in `~/.claude/projects/<project>/memory/`, outside the repo. Its `MEMORY.md` index loads every session and is cut off at about 200 lines.
+- **Transcripts** are JSONL files in `~/.claude/projects/<project>/`, deleted after `cleanupPeriodDays` (default 30).
+
+## Glossary
+- **KB:** the knowledge base in `docs/kb/`, the project's "second brain".
+- **Update / Init / Lint:** the three maintain-kb operations.
+- **Unrecorded work:** file edits, or 3 or more user prompts, made after the last KB edit. It is what makes the KB reminder hook speak up.

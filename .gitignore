@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+# The global git ignore excludes .claude/; in this repo it holds the workflow itself.
+!.claude/
+.claude/settings.local.json
+CLAUDE.local.md

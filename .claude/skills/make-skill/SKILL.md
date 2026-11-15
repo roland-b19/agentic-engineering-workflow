@@ -1,0 +1,90 @@
+---
+name: make-skill
+description: Turns a workflow, procedure or set of rules from the current conversation into a reusable Claude Code skill, or updates an existing skill with what was learned. Use when the user says "turn what we did into a skill", "make this a skill", "save this as a skill", "update the X skill with this", or asks to capture a repeatable process for later.
+argument-hint: "[optional skill name or focus]"
+---
+
+# Make Skill
+
+Capture a procedure the user walked through in this conversation as a lean, reliable skill that a future session can follow without this conversation's context.
+
+## 1. Decide whether it should be a skill
+
+Not every repeated thing is a skill. Pick the cheapest mechanism that works and tell the user if it isn't a skill:
+
+| What it is | Where it goes |
+|---|---|
+| A one-line rule Claude needs in almost every session and would get wrong without it ("always use pnpm") | `CLAUDE.md`. It loads every session, so add nothing that a skill, a hook or the knowledge base can hold instead. |
+| A fact, convention or preference needed only for some tasks | The knowledge base page that owns it, if one exists |
+| "Every time X happens, do Y", done the same way each time | A hook in `.claude/settings.json`. It runs without the model and costs no tokens. |
+| A multi-step procedure, judgment calls, or domain rules used repeatedly | A skill (continue below) |
+| A change to something an existing skill already covers | Update that skill rather than creating a new one |
+
+Before creating anything, check `.claude/skills/` and `~/.claude/skills/` for a skill that overlaps.
+
+## 2. Extract the procedure from the conversation
+
+Collect:
+- **Trigger:** when this should run, and the phrases the user would naturally say.
+- **Inputs:** what the skill needs to start (files, arguments, decisions).
+- **Steps:** in order, as actually performed, including commands and tools used.
+- **Rules:** constraints, always/never statements.
+- **Corrections:** every place the user corrected or redirected you. These are the most valuable part, so each one becomes an explicit rule.
+- **Output and definition of done:** what "finished" looks like and how it was verified.
+
+Separate the **instance-specific** details (this file name, this value) from the **general** procedure. Only the general procedure goes into the skill; instance details become parameters or examples.
+
+## 3. Ask only about the gaps
+
+If something can't be inferred, ask with AskUserQuestion: at most 4 questions, only ones whose answer changes the skill. Typical gaps:
+- Which parts vary from one use to the next?
+- Project skill or personal skill (all projects)?
+- Anything to always or never do that didn't come up this time?
+
+If everything is clear, skip this step.
+
+## 4. Choose the location
+
+- Specific to this project → `<repo>/.claude/skills/<name>/`
+- Useful in any project → `~/.claude/skills/<name>/`
+
+Default to the project. Say which one you chose.
+
+## 5. Write the skill
+
+```
+<name>/
+  SKILL.md       required: frontmatter + instructions
+  references/    long details, loaded only when a step needs them
+  scripts/       mechanical steps, executed rather than read
+  assets/        templates and files the skill copies or fills in
+```
+
+Create only the folders the skill needs.
+
+**Frontmatter**
+- `name`: kebab-case, starting with a verb where possible, matching the folder name.
+- `description`: third person. Say what it does and when to use it, including the user's likely trigger phrases. It is the only part loaded in every session and decides whether the skill fires, so make it specific enough not to fire on unrelated tasks. Keep it to 1–3 sentences.
+
+**Body** (it costs tokens every time the skill runs)
+- Numbered, imperative steps. Aim for under ~150 lines.
+- Give a short reason for each rule that isn't obvious, so it can be applied with judgment.
+- Leave out what the model already knows, and leave out the story of the conversation.
+- Move anything long (API details, checklists over ~20 lines, worked examples) to `references/`, with a note on when to read it.
+- Turn steps that are identical every run (scaffolding, validation, data transforms) into scripts in `scripts/`, and make them print only what's needed. Running a script is far cheaper than reasoning through the same steps.
+- End with a **verification step** that checks the definition of done.
+- Use no secrets and no machine-specific absolute paths (use `~` or arguments instead).
+
+## 6. Test it
+
+1. Re-read the skill as a fresh session would: no access to this conversation, only the skill. Fix every step that relies on context it doesn't contain.
+2. Walk it against a new, realistic example, different from the one we just did. Fix any ambiguity or missing branch.
+3. Check the description: would it fire on the user's phrasing, and stay quiet for unrelated requests?
+4. If scripts were written, run them once.
+
+## 7. Report
+
+Tell the user briefly:
+- the skill's name and location, and the files created
+- how to invoke it (`/<name>` or natural language)
+- anything you deliberately left out or put elsewhere (for example, a rule moved to `CLAUDE.md`)
