@@ -153,7 +153,7 @@ Newest at the bottom. Superseded decisions move to `archive/decisions.md`.
 - **Rejected:** code review inside GitHub Actions (the user rejected it; it would also need a paid API key there). The workflow file as the only home of the commands (agents would read YAML to know what to run). Commands listed on the conventions page and in the workflow with a sync test (target projects have no such test). The workflow without branch protection (nothing would stop a direct push to main).
 - **Status:** active
 
-## D-031: Skills point to their own files by repo path (2026-11-16)
+## D-032: Skills point to their own files by repo path (2026-11-16)
 - **Why:** a skill that an agent preloads with `skills:` may not know its base directory (domain), and one form for every skill keeps golden rule 1. Every skill lives in the project's `.claude/skills/` (D-015), so `.claude/skills/<name>/scripts/x.py` works in every project and worktree, and in a worktree it runs that worktree's copy.
 - **Rejected:** `<this skill's base directory>/...` (breaks in a preloaded skill). Both forms, by case (two ways to do one job).
 - **Status:** active

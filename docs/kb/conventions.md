@@ -25,7 +25,7 @@ Golden rule 1 applies to this repo too. Follow these, and change one only throug
 - **New feature:** planned and designed in a new session, which then builds it (golden rule 6, D-022). In this repo, each new workflow stage is a new feature.
 - **New skill or subagent:** make-skill, into `.claude/skills/<name>/` or `.claude/agents/<name>.md` (D-015, D-023).
 - **KB changes:** follow the maintain-kb rules: Update right after each change that alters a fact (golden rule 5), Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.
-- **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder. A skill runs its own files by repo path (`python3 .claude/skills/<name>/scripts/x.py`), never by its base directory (D-031). The one check command is the exception: it lives where setup step 2 puts it, here `scripts/check.py`.
+- **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder. A skill runs its own files by repo path (`python3 .claude/skills/<name>/scripts/x.py`), never by its base directory (D-032). The one check command is the exception: it lives where setup step 2 puts it, here `scripts/check.py`.
 - **Hooks:** wired in `.claude/settings.json`, running a script that lives in the skill it belongs to.
 - **Built tools:** `tools/<name>/`, plus `.mcp.json` for an MCP server (D-016).
 - **Tests:** `tests/test_<name>.py` with the standard library's `unittest`, one file per script or check (D-020).
