@@ -13,7 +13,8 @@ A portable agentic engineering workflow for Claude Code: rules, skills, hooks an
 
 ## Domain rules: how Claude Code behaves
 These facts constrain every design choice. Re-check them when Claude Code updates.
-- **Always loaded:** `CLAUDE.md` with everything it `@`-imports, and every skill's `description`. A skill's body, `references/` and `scripts/` load only when it runs.
+- **Always loaded:** `CLAUDE.md` with everything it `@`-imports, and every skill's and subagent's `description`. A skill's body, `references/` and `scripts/` load only when it runs.
+- **Subagents** run in a fresh context: no conversation history, only the delegation message, their body, the skills listed in `skills:` (full text, preloaded) and `CLAUDE.md` unless `omitClaudeMd: true`. AskUserQuestion is removed from every subagent. A skill's `context: fork` runs the skill body as a subagent's task instead; the skill's `model` then applies, while its `allowed-tools` only pre-approves tools and restricts none. Whether a preloaded skill gets its base directory is not documented. A new agent file loads within seconds, except the first one in a new `.claude/agents/` folder, which needs a new session. (Docs checked 2026-11-16, v2.1.312.)
 - **Hooks** run outside the model and cost no tokens unless they print context.
   - `SessionStart` (sources `startup`, `resume`, `clear`, `compact`) can inject text with `hookSpecificOutput.additionalContext`.
   - `PreCompact` stdout on success is appended to the compaction instructions, so it can steer the summary; exit code 2 blocks compaction. It cannot make Claude act. (Verified in the v2.1.312 binary.)

@@ -9,7 +9,7 @@ last_verified: 2026-11-16
 - The user brings research (articles, experienced engineers) through the chat, and we turn it into workflow pieces.
 - When asked for options, give 2–3, each with strengths and tradeoffs, and a recommendation. Do your own research rather than agreeing with the user's first idea.
 - Don't build a topic until the user says their questions on it are done.
-- Claude runs the maintain-kb Update right after each change that alters a fact, decision, rule or convention, not at the end of the task (golden rule 5, D-021). The user can also ask with "update the knowledge base". To capture a process, they say "turn what we did into a skill" (make-skill).
+- Claude runs the maintain-kb Update right after each change that alters a fact, decision, rule or convention, not at the end of the task (golden rule 5, D-021). The user can also ask with "update the knowledge base". To capture a process, they say "turn what we did into a skill" or "make this an agent" (make-skill).
 
 ## Design principles for workflow pieces
 - **Portable:** nothing is tied to one stack or machine. Stack-specific parts are optional add-ons, because target projects are coding projects of all kinds.
@@ -23,7 +23,7 @@ last_verified: 2026-11-16
 ## One way to do each job
 Golden rule 1 applies to this repo too. Follow these, and change one only through the user (D-017).
 - **New feature:** planned and designed in a new session, which then builds it (golden rule 6, D-022). In this repo, each new workflow stage is a new feature.
-- **New skill:** make-skill, into `.claude/skills/<name>/` (D-015).
+- **New skill or subagent:** make-skill, into `.claude/skills/<name>/` or `.claude/agents/<name>.md` (D-015, D-023).
 - **KB changes:** follow the maintain-kb rules: Update right after each change that alters a fact (golden rule 5), Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.
 - **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder.
 - **Hooks:** wired in `.claude/settings.json`, running a script that lives in the skill it belongs to.

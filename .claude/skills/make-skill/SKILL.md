@@ -1,12 +1,12 @@
 ---
 name: make-skill
-description: Turns a workflow, procedure or set of rules from the current conversation into a reusable Claude Code skill, or updates an existing skill with what was learned. Use when the user says "turn what we did into a skill", "make this a skill", "save this as a skill", "update the X skill with this", or asks to capture a repeatable process for later.
+description: Turns a workflow, procedure or set of rules from the current conversation into a reusable Claude Code skill or subagent, or updates an existing one with what was learned. Use when the user says "turn what we did into a skill", "make this a skill", "make this an agent", "turn this into a subagent", "save this as a skill", "update the X skill with this", or asks to capture a repeatable process for later.
 argument-hint: "[optional skill name or focus]"
 ---
 
 # Make a skill
 
-Capture a procedure the user walked through in this conversation as a lean, reliable skill that a future session can follow without this conversation's context.
+Capture a procedure the user walked through in this conversation as a lean, reliable skill or subagent that a future session can follow without this conversation's context.
 
 ## 1. Decide whether it should be a skill
 
@@ -18,9 +18,10 @@ Not every repeated thing is a skill. Pick the cheapest mechanism that works and 
 | A fact, convention or preference needed only for some tasks | The knowledge base page that owns it, via maintain-kb Update. If the project has no knowledge base, offer to create one (maintain-kb). |
 | "Every time X happens, do Y", done the same way each time | A hook in `.claude/settings.json`. It runs without the model and costs no tokens. |
 | A multi-step procedure, judgment calls, or domain rules used repeatedly | A skill (continue below) |
+| A procedure that needs no user input once started, where a separate context pays for itself through at least one of: lots of reading where only the conclusion matters, an independent review, restricted tools, a cheaper model, or work run in parallel | A subagent (continue below) |
 | A change to something an existing skill already covers | Update that skill rather than creating a new one |
 
-Before creating anything, check `.claude/skills/` and `~/.claude/skills/` for a skill that overlaps.
+Skills are the default: choose a subagent only when a reason in its row applies. Before creating anything, check `.claude/skills/`, `.claude/agents/`, `~/.claude/skills/` and `~/.claude/agents/` for one that overlaps.
 
 ## 2. Extract the procedure from the conversation
 
@@ -44,9 +45,11 @@ If everything is clear, skip this step.
 
 ## 4. Choose the location
 
-Put the skill in `<repo>/.claude/skills/<name>/`. Skills live in each project, not in `~/.claude/skills/`, because each project may need its own small changes. If the skill would help other projects too, say so, so the user can add it to the workflow's setup skill, which installs skills into each project.
+Put a skill in `<repo>/.claude/skills/<name>/` and a subagent in `<repo>/.claude/agents/<name>.md`. Both live in each project, not in `~/.claude/`, because each project may need its own small changes. If it would help other projects too, say so, so the user can add it to the workflow's setup skill, which installs skills and agents into each project.
 
 ## 5. Write the skill
+
+For a subagent, read `references/subagent.md` now; it also covers the subagent's test.
 
 ```
 <name>/
@@ -80,9 +83,9 @@ Create only the folders the skill needs.
 
 ## 7. Record and report
 
-If the project has a knowledge base, record the new skill on its architecture page (maintain-kb Update).
+If the project has a knowledge base, record the new skill or subagent on its architecture page (maintain-kb Update).
 
 Tell the user briefly:
-- the skill's name and location, and the files created
-- how to invoke it (`/<name>` or natural language)
+- its name and location, and the files created
+- how to invoke it (`/<name>` or natural language for a skill; for a subagent, a request its description matches, or "use the <name> agent")
 - anything you deliberately left out or put elsewhere (for example, a rule moved to `CLAUDE.md`)
