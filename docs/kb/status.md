@@ -32,6 +32,7 @@ More stages may be added as the research goes on.
 
 ## Open questions
 - How to optimize token usage to the maximum, across every piece of the workflow (the token and usage optimization stage; D-004 is the principle so far). The user will come back to it.
+- How to run long unattended tasks (overnight) without stopping for permissions or input. The user hasn't decided yet.
 - How to package everything as the setup skill (D-002). To be decided near the end of the project. The user will use the workflow in other projects only once it's finished. Until then, everything lives in this repo as project-level files. Known requirements:
   - install every skill into the target project's `.claude/skills/` and every agent into its `.claude/agents/`, so each project can adapt its copies (D-015, D-023)
   - install the golden rules into the target project's `CLAUDE.md`

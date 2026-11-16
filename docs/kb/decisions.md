@@ -153,6 +153,11 @@ Newest at the bottom. Superseded decisions move to `archive/decisions.md`.
 - **Rejected:** code review inside GitHub Actions (the user rejected it; it would also need a paid API key there). The workflow file as the only home of the commands (agents would read YAML to know what to run). Commands listed on the conventions page and in the workflow with a sync test (target projects have no such test). The workflow without branch protection (nothing would stop a direct push to main).
 - **Status:** active
 
+## D-031: Data tools are per project, read-only, and used only when needed (2026-11-16)
+- **Why:** MCP servers and CLIs for logs, databases, analytics and Slack can flood the context (D-004) and touch production data. find-or-build-tool already finds and installs them; it now also makes data access read-only, connects only the servers a project uses, and records usage rules on the project's conventions page: use only when needed, small results, large reads in a subagent (D-023).
+- **Rejected:** a separate skill for data tools (it would duplicate find-or-build-tool). Servers connected globally for every project (their tools cost context everywhere). Rules in `CLAUDE.md` (they matter only in projects that have data tools, D-012).
+- **Status:** active
+
 ## D-032: Skills point to their own files by repo path (2026-11-16)
 - **Why:** a skill that an agent preloads with `skills:` may not know its base directory (domain), and one form for every skill keeps golden rule 1. Every skill lives in the project's `.claude/skills/` (D-015), so `.claude/skills/<name>/scripts/x.py` works in every project and worktree, and in a worktree it runs that worktree's copy.
 - **Rejected:** `<this skill's base directory>/...` (breaks in a preloaded skill). Both forms, by case (two ways to do one job).
