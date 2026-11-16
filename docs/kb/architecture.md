@@ -1,6 +1,6 @@
 ---
 summary: How the workflow is assembled from native Claude Code mechanisms, and where each piece lives.
-covers: CLAUDE.md, .claude/**, tests/**
+covers: CLAUDE.md, .claude/**, tests/**, scripts/**, .github/**, .gitattributes, .gitignore
 last_verified: 2026-11-16
 ---
 
@@ -18,16 +18,17 @@ The workflow is built from Claude Code's own mechanisms, so Claude follows it au
 | Knowledge base (`docs/kb/`) | project memory: product and domain, decisions, state, history | INDEX every session; other pages on demand |
 
 ## Repo layout
-- `CLAUDE.md` holds the six golden rules (D-016, D-017, D-021, D-022), imports `docs/kb/INDEX.md`, and points to the KB rules, which live in maintain-kb (D-006).
+- `CLAUDE.md` holds the six golden rules (D-016, D-017, D-021, D-022, D-029), imports `docs/kb/INDEX.md`, and points to the KB rules, which live in maintain-kb (D-006).
 - `.claude/skills/make-skill/` turns a procedure from the conversation into a skill or a subagent, or decides it belongs in `CLAUDE.md`, the KB or a hook instead (D-008, D-023). The subagent rules sit in its `references/subagent.md`, so skill-only runs don't load them.
 - `.claude/skills/maintain-kb/` handles the KB's init, update and lint operations. `scripts/kb_check.py` runs the mechanical checks, `scripts/kb_hook.py` is the KB reminder hook (D-010), and `assets/` holds the page templates and the hook settings that init installs.
-- `.claude/skills/find-or-build-tool/` finds an existing tool or proposes one to build when a capability is missing (D-016).
-- `.claude/skills/audit-project/` finds dead code, competing patterns, deprecated leftovers and KB drift, and cleans up what the user approves. It runs at the end of each feature or roadmap stage, and before maintain-kb init in an existing codebase (D-017). It marks where it stopped with an `Audit clean at <commit>` line in the log.
-- `.claude/skills/merge-branch/` merges a worktree branch into the main branch and removes the branch and worktree (D-025). `scripts/renumber_decisions.py` gives the branch's new decisions numbers after main's (D-026).
-- `.claude/skills/verify/` holds the testing procedure: tiers, test-writing rules, looks at the running app only on request, and in `references/` the setup steps plus one page per project type (web, mobile, API, CLI) (D-033, D-034, D-036). `scripts/verify_hook.py` is the Stop hook that runs the fast checks, and `assets/hook-settings.json` is its settings entry, with a placeholder for each project's fast-check command.
+- `.claude/skills/find-or-build-tool/` finds an existing tool or proposes one to build when a capability is missing (D-016). It sets up data tools read-only and per project, and records their usage rules (D-031).
+- `.claude/skills/audit-project/` finds dead code, competing patterns, deprecated leftovers and KB drift, and cleans up what the user approves. It runs at the end of each feature or roadmap stage, and before maintain-kb init in an existing codebase (D-017). It marks where it stopped with an `Audit clean at <commit>` line in the log. It also lists merged branches and leftover worktrees, because a session archived without merging leaves its branch behind.
+- `.claude/skills/merge-branch/` takes a finished change into main through a GitHub PR: part A commits, brings the branch up to date and opens the PR; part B merges it and removes the branch and worktree (D-027, D-028). `scripts/renumber_decisions.py` gives the branch's new decisions numbers after `origin/main`'s (D-026); it parses decisions with the same patterns as kb_check. `references/setup-github.md` sets a project up for PRs once: its one check command, the CI workflow template, and branch protection (D-030).
+- `.claude/skills/verify/` holds the testing procedure: tiers, test-writing rules, looks at the running app only on request, and in `references/` the setup steps plus one page per project type (web, mobile, API, CLI) (D-033, D-034, D-036). `scripts/verify_hook.py` is the Stop hook that runs the fast checks, and `assets/hook-settings.json` is its settings entry, with a placeholder for each project's one check command.
+- `scripts/check.py` is the repo's one check command: it runs the unit tests and kb_check. `.github/workflows/checks.yml` runs it in a job named `checks` on every PR, and the verify Stop hook runs it locally. `main`'s branch protection requires that job, on a branch up to date with `main`, and holds for admins too (D-030, D-034).
 - `tests/` holds the regression tests for the workflow's scripts and the check that the hand-synced copies match (D-020).
 - `tools/<name>/` and `.mcp.json` will hold tools built by find-or-build-tool. None exist yet.
 - `.claude/agents/<name>.md` will hold subagents made by make-skill. None exist yet.
-- `.claude/settings.json` wires `kb_hook.py` to PreCompact, SessionStart and SessionEnd, and `verify_hook.py` with this repo's fast-check command to Stop, and sets `worktree.baseRef: "head"` so worktrees start from local main (D-024). The hook finds its KB by walking up from the session's `cwd`, so a worktree session checks its own KB copy; when `cwd` is outside any checkout it falls back to `CLAUDE_PROJECT_DIR`. It leaves its session-end marker, `kb-pending.json`, next to the transcripts in `~/.claude/projects/<project>/`, so nothing is written to the repo. The verify hook keeps its last green and last failing state, per checkout, in `verify-state.json` in the same folder.
-- `.gitattributes` merges `docs/kb/log/*.md` with git's union driver, and `.gitignore` ignores `.claude/worktrees/` (D-024, D-026).
+- `.claude/settings.json` wires `kb_hook.py` to PreCompact, SessionStart and SessionEnd, and `verify_hook.py` with `python3 scripts/check.py` to Stop. The KB hook finds its KB by walking up from the session's `cwd`, so a worktree session checks its own KB copy; when `cwd` is outside any checkout it falls back to `CLAUDE_PROJECT_DIR`. It leaves its session-end marker, `kb-pending.json`, next to the transcripts in `~/.claude/projects/<project>/`, so nothing is written to the repo. The verify hook keeps its last green and last failing state, per checkout, in `verify-state.json` in the same folder.
+- `.gitattributes` merges `docs/kb/log/*.md` with git's union driver, and `.gitignore` ignores `.claude/worktrees/` (D-026, D-027).
 - `docs/kb/` is this knowledge base.

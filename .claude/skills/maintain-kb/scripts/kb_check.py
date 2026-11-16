@@ -20,8 +20,10 @@ from pathlib import Path
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
+# COMMENT, DECISION and DECISION_FILES are copies of those in merge-branch/scripts/renumber_decisions.py
+# (tests/test_synced_copies.py).
 COMMENT = re.compile(r"<!--.*?-->", re.S)
-DECISION = re.compile(r"^## (D-\d+):", re.M)  # same as HEADING in merge-branch/scripts/renumber_decisions.py
+DECISION = re.compile(r"^## D-(\d+):", re.M)
 DECISION_FILES = ("decisions.md", "archive/decisions.md")
 CONFLICT = re.compile(r"^(<<<<<<<|>>>>>>>) ", re.M)  # "=======" alone is also a markdown heading underline
 EXEMPT = ("log", "archive")  # history folders: no frontmatter, need not be indexed
@@ -79,7 +81,7 @@ def main():
 
         if CONFLICT.search(text):
             errors.append(f"ERROR {rel}: merge conflict markers left in the page")
-        for d in DECISION.findall(uncommented) if rel in DECISION_FILES else ():
+        for d in (f"D-{n}" for n in DECISION.findall(uncommented)) if rel in DECISION_FILES else ():
             if d in decided:
                 errors.append(f"ERROR {rel}: decision {d} also in {decided[d]}; renumber one (merge-branch)")
             else:

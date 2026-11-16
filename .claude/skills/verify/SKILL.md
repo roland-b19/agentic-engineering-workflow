@@ -9,7 +9,7 @@ Committed tests are the "done" gate (D-033). Each tier is one command that runs 
 
 ## 1. Find the project's checks
 1. Read the Checks entry on the KB conventions page. It names the commands: the fast checks, how to run one end-to-end spec, and the full suite.
-2. The fast-check command's one home is the verify Stop hook in `.claude/settings.json` (the arguments after `verify_hook.py`).
+2. The fast checks are the project's one check command, the one CI runs on every PR (D-030); the verify Stop hook in `.claude/settings.json` runs it too (the arguments after `verify_hook.py`).
 3. If the project has no tests, no Checks entry or no Stop hook, read `references/setup.md` and set testing up before going on.
 
 ## 2. Write the tests the change needs
@@ -22,7 +22,7 @@ Write them before running anything, in the project's existing test style (golden
 ## 3. Run the tier the moment calls for
 | When | Run |
 |---|---|
-| Every change | The fast checks: linter, type checker and unit tests, chained in one project command. The Stop hook also runs them when Claude stops, and blocks while they fail. |
+| Every change | The fast checks: linter, type checker and unit tests, chained in the project's one check command. The Stop hook also runs them when Claude stops, and blocks while they fail. |
 | Before saying a change is done, and before a commit | The fast checks, plus every end-to-end spec for a flow the change touched. If you can't tell which flows it touched, run the full suite. |
 | A feature or roadmap stage is finished, and before merge-branch | The full suite: every test, end-to-end and screenshot tests included, on every browser engine or device the project targets. |
 

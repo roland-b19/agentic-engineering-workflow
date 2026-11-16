@@ -14,9 +14,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-DECISION_FILES = ("docs/kb/decisions.md", "docs/kb/archive/decisions.md")  # as in maintain-kb/scripts/kb_check.py
-HEADING = re.compile(r"^## D-(\d+):", re.M)  # same as DECISION in kb_check.py
-COMMENT = re.compile(r"<!--.*?-->", re.S)  # the entry-format example is not a decision
+# COMMENT, DECISION and DECISION_FILES are copies of those in maintain-kb/scripts/kb_check.py, whose
+# DECISION_FILES are relative to docs/kb (tests/test_synced_copies.py). Comments hold the entry-format example.
+COMMENT = re.compile(r"<!--.*?-->", re.S)
+DECISION = re.compile(r"^## D-(\d+):", re.M)
+DECISION_FILES = ("docs/kb/decisions.md", "docs/kb/archive/decisions.md")
 REFERENCE = re.compile(r"\bD-\d+\b")
 
 
@@ -33,7 +35,7 @@ def decisions(rev):
     for path in DECISION_FILES:
         r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True)
         if r.returncode == 0:
-            found.update(int(n) for n in HEADING.findall(COMMENT.sub("", r.stdout)))
+            found.update(int(n) for n in DECISION.findall(COMMENT.sub("", r.stdout)))
     return found
 
 

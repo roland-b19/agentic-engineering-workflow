@@ -45,7 +45,7 @@ If everything is clear, skip this step.
 
 ## 4. Choose the location
 
-Put a skill in `<repo>/.claude/skills/<name>/` and a subagent in `<repo>/.claude/agents/<name>.md`. Both live in each project, not in `~/.claude/`, because each project may need its own small changes. If it would help other projects too, say so, so the user can add it to the workflow's setup skill, which installs skills and agents into each project.
+Put a skill in `<repo>/.claude/skills/<name>/` and a subagent in `<repo>/.claude/agents/<name>.md`. Both live in each project, not in `~/.claude/`, because each project may need its own small changes. If it would help other projects too, say so, so the user can add it to the workflow's planned setup skill, which will install skills and agents into each project.
 
 ## 5. Write the skill
 
@@ -73,6 +73,7 @@ Create only the folders the skill needs.
 - Turn steps that are identical every run (scaffolding, validation, data transforms) into scripts in `scripts/`, written the way the project's KB conventions say, and make them print only what's needed. Running a script is far cheaper than reasoning through the same steps.
 - Include a **verification step** that checks the definition of done, before any final report.
 - Use no secrets and no machine-specific absolute paths (use `~` or arguments instead).
+- Point to the skill's own files by repo path, such as `python3 .claude/skills/<name>/scripts/x.py`, never by the skill's base directory: a skill that an agent preloads may not know its base directory.
 
 ## 6. Test it
 

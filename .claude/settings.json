@@ -1,5 +1,4 @@
 {
-  "worktree": { "baseRef": "head" },
   "hooks": {
     "PreCompact": [
       { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/maintain-kb/scripts/kb_hook.py\"", "timeout": 10 }] }
@@ -11,7 +10,7 @@
       { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/maintain-kb/scripts/kb_hook.py\"", "timeout": 10 }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/verify/scripts/verify_hook.py\" python3 -m unittest discover -q -s tests", "timeout": 300 }] }
+      { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/verify/scripts/verify_hook.py\" python3 scripts/check.py", "timeout": 300 }] }
     ]
   }
 }

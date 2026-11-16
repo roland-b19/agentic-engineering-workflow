@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stop hook: run the project's fast checks when the code changed since they last passed (D-034).
 
-Usage in .claude/settings.json:  python3 verify_hook.py <fast-check command and its arguments>
+Usage in .claude/settings.json:  python3 verify_hook.py <the one check command and its arguments>
 stdin: the Stop hook JSON.
 
 - The git working state (HEAD plus every changed or untracked file's content) is the same as after

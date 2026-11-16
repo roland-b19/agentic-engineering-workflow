@@ -2,7 +2,7 @@
 
 Run a lint when the user asks for one, on the first update of a new month (the check script flags the past month as needing a rollup), or when the check reports 5 or more warnings. Nothing is deleted; anything removed moves to `archive/`.
 
-1. **Mechanical checks.** Run `python3 <this skill's base directory>/scripts/kb_check.py docs/kb` and fix every ERROR: a missing INDEX, broken links, pages not reachable from INDEX, missing or malformed frontmatter, and INDEX or a page over its cap.
+1. **Mechanical checks.** Run `python3 .claude/skills/maintain-kb/scripts/kb_check.py docs/kb` and fix every ERROR: a missing INDEX, broken links, pages not reachable from INDEX, missing or malformed frontmatter, INDEX or a page over its cap, a decision number used twice (renumber one, as merge-branch does), and leftover merge conflict markers.
 2. **Stale pages** are flagged because their covered code changed or they were verified long ago. Read the page and the code it covers, fix what's wrong, and set `last_verified`. If more than 3 pages are stale, have a subagent verify them against the code and apply its findings, so the code reads stay out of this context.
 3. **Contradictions and duplicates.** Using the INDEX summaries, open the pages whose topics overlap. Keep each fact in one home and replace the copies with links.
 4. **Bloat.**
