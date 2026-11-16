@@ -1,6 +1,6 @@
 ---
 summary: How the workflow is assembled from native Claude Code mechanisms, and where each piece lives.
-covers: CLAUDE.md, .claude/**, tests/**
+covers: CLAUDE.md, .claude/**, tests/**, scripts/**, .github/**
 last_verified: 2026-11-16
 ---
 
@@ -23,10 +23,11 @@ The workflow is built from Claude Code's own mechanisms, so Claude follows it au
 - `.claude/skills/maintain-kb/` handles the KB's init, update and lint operations. `scripts/kb_check.py` runs the mechanical checks, `scripts/kb_hook.py` is the KB reminder hook (D-010), and `assets/` holds the page templates and the hook settings that init installs.
 - `.claude/skills/find-or-build-tool/` finds an existing tool or proposes one to build when a capability is missing (D-016).
 - `.claude/skills/audit-project/` finds dead code, competing patterns, deprecated leftovers and KB drift, and cleans up what the user approves. It runs at the end of each feature or roadmap stage, and before maintain-kb init in an existing codebase (D-017). It marks where it stopped with an `Audit clean at <commit>` line in the log.
-- `.claude/skills/merge-branch/` merges a worktree branch into the main branch and removes the branch and worktree (D-025). `scripts/renumber_decisions.py` gives the branch's new decisions numbers after main's (D-026).
+- `.claude/skills/merge-branch/` takes a finished change into main through a GitHub PR: part A commits, brings the branch up to date and opens the PR; part B merges it and removes the branch and worktree (D-027, D-028). `scripts/renumber_decisions.py` gives the branch's new decisions numbers after `origin/main`'s (D-026). `references/setup-github.md` sets a project up for PRs once: its one check command, the CI workflow template, and branch protection (D-030).
+- `scripts/check.py` is the repo's one check command: it runs the unit tests and kb_check. `.github/workflows/checks.yml` runs it in a job named `checks` on every PR. Once setup step 5 protects `main` (pending the user's OK), merging requires that job (D-030).
 - `tests/` holds the regression tests for the workflow's scripts and the check that the hand-synced copies match (D-020).
 - `tools/<name>/` and `.mcp.json` will hold tools built by find-or-build-tool. None exist yet.
 - `.claude/agents/<name>.md` will hold subagents made by make-skill. None exist yet.
-- `.claude/settings.json` wires `kb_hook.py` to PreCompact, SessionStart and SessionEnd, and sets `worktree.baseRef: "head"` so worktrees start from local main (D-024). The hook finds its KB by walking up from the session's `cwd`, so a worktree session checks its own KB copy; when `cwd` is outside any checkout it falls back to `CLAUDE_PROJECT_DIR`. It leaves its session-end marker, `kb-pending.json`, next to the transcripts in `~/.claude/projects/<project>/`, so nothing is written to the repo.
-- `.gitattributes` merges `docs/kb/log/*.md` with git's union driver, and `.gitignore` ignores `.claude/worktrees/` (D-024, D-026).
+- `.claude/settings.json` wires `kb_hook.py` to PreCompact, SessionStart and SessionEnd. The hook finds its KB by walking up from the session's `cwd`, so a worktree session checks its own KB copy; when `cwd` is outside any checkout it falls back to `CLAUDE_PROJECT_DIR`. It leaves its session-end marker, `kb-pending.json`, next to the transcripts in `~/.claude/projects/<project>/`, so nothing is written to the repo.
+- `.gitattributes` merges `docs/kb/log/*.md` with git's union driver, and `.gitignore` ignores `.claude/worktrees/` (D-026, D-027).
 - `docs/kb/` is this knowledge base.
