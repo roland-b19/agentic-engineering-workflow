@@ -28,6 +28,7 @@ Golden rule 1 applies to this repo too. Follow these, and change one only throug
 - **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder.
 - **Hooks:** wired in `.claude/settings.json`, running a script that lives in the skill it belongs to.
 - **Built tools:** `tools/<name>/`, plus `.mcp.json` for an MCP server (D-016).
+- **Data tools** (MCP server or CLI for logs, databases, analytics, Slack): set up with find-or-build-tool, per project, read-only, used only when the task needs the data, with large reads in a subagent (D-031).
 - **Tests:** `tests/test_<name>.py` with the standard library's `unittest`, one file per script or check (D-020).
 - **Parallel writing:** the main folder has at most one session that changes files. Every other writing session works in its own worktree (the desktop app's Worktree toggle, or `claude --worktree <name>`), and so does a subagent that writes while another writer runs (`isolation: worktree`). Read-only sessions share the main folder. A new worktree starts from `origin/main`, so what a worktree session needs must be merged first, or its brief names what is missing (D-027).
 - **Getting a change into main:** always through a GitHub pull request, never a commit on main. A main-folder session creates its branch in place (`git switch -c claude/<topic>`) before its first commit. When the change is done, its own session runs merge-branch part A: it commits, pushes and opens the PR without asking (D-029). Part B merges it when the user says so (D-027, D-028, D-026).
