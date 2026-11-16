@@ -7,7 +7,8 @@ Exit code 1 if there are errors.
 Checks: INDEX exists and is under its line cap; every page is reachable from
 INDEX; no broken relative links; pages have summary/last_verified frontmatter;
 pages over the size cap (errors); stale last_verified; covered code changed since
-last_verified (git); past log months without a rollup summary.
+last_verified (git); past log months without a rollup summary; a decision number
+used twice; leftover merge conflict markers.
 """
 import argparse
 import datetime as dt
@@ -20,6 +21,9 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 COMMENT = re.compile(r"<!--.*?-->", re.S)
+DECISION = re.compile(r"^## (D-\d+):", re.M)  # same as HEADING in merge-branch/scripts/renumber_decisions.py
+DECISION_FILES = ("decisions.md", "archive/decisions.md")
+CONFLICT = re.compile(r"^(<<<<<<<|>>>>>>>) ", re.M)  # "=======" alone is also a markdown heading underline
 EXEMPT = ("log", "archive")  # history folders: no frontmatter, need not be indexed
 INDEX_MAX, PAGE_MAX = 60, 250  # caps from maintain-kb SKILL.md rule 6
 STALE_DAYS = 60  # see the KB check staleness age in docs/kb/domain.md Configuration
@@ -64,13 +68,24 @@ def main():
     repo = git(["rev-parse", "--show-toplevel"], kb)
     files = sorted(kb.rglob("*.md"))
     links = {}
+    decided = {}
 
     for p in files:
         rel = p.relative_to(kb).as_posix()
         text = p.read_text(encoding="utf-8")
         lines = text.count("\n") + (0 if text.endswith("\n") else 1)
 
-        prose = INLINE_CODE.sub("", FENCE.sub("", COMMENT.sub("", text)))
+        uncommented = COMMENT.sub("", text)  # comments hold examples, such as the decision entry format
+
+        if CONFLICT.search(text):
+            errors.append(f"ERROR {rel}: merge conflict markers left in the page")
+        for d in DECISION.findall(uncommented) if rel in DECISION_FILES else ():
+            if d in decided:
+                errors.append(f"ERROR {rel}: decision {d} also in {decided[d]}; renumber one (merge-branch)")
+            else:
+                decided[d] = rel
+
+        prose = INLINE_CODE.sub("", FENCE.sub("", uncommented))
         targets = set()
         for t in LINK.findall(prose):
             if t.startswith("#") or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", t):

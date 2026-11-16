@@ -9,8 +9,8 @@ ASSETS = ROOT / ".claude/skills/maintain-kb/assets"
 
 class SyncedCopiesTest(unittest.TestCase):
     def test_hook_settings_match(self):
-        live = json.loads((ROOT / ".claude/settings.json").read_text())
-        installed = json.loads((ASSETS / "hook-settings.json").read_text())
+        live = json.loads((ROOT / ".claude/settings.json").read_text())["hooks"]
+        installed = json.loads((ASSETS / "hook-settings.json").read_text())["hooks"]
         self.assertEqual(live, installed)
 
     def test_claude_md_kb_section_matches_snippet(self):

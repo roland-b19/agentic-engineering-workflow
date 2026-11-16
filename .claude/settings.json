@@ -1,4 +1,5 @@
 {
+  "worktree": { "baseRef": "head" },
   "hooks": {
     "PreCompact": [
       { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/maintain-kb/scripts/kb_hook.py\"", "timeout": 10 }] }

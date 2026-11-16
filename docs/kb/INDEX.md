@@ -3,7 +3,7 @@
 A portable, project-agnostic agentic engineering workflow for Claude Code: rules, skills, hooks and a knowledge base that Claude follows automatically, end to end, in any coding project. The user builds it up from articles and from studying experienced engineers.
 
 ## Current state
-Foundation phase. Built so far, and audited once: golden rules in `CLAUDE.md`, `/make-skill`, `/find-or-build-tool`, `/audit-project`, and this knowledge base with `/maintain-kb` and its reminder hook. Next: define the remaining workflow stages one at a time, each in a new session (golden rule 6), starting with research for the next stage. Details: [status](status.md).
+Foundation phase. Built so far, and audited once: golden rules in `CLAUDE.md`, `/make-skill`, `/find-or-build-tool`, `/audit-project`, and this knowledge base with `/maintain-kb` and its reminder hook. Parallel sessions work in git worktrees and merge with `/merge-branch` (D-024–D-026). Next: define the remaining workflow stages one at a time, each in a new session (golden rule 6), starting with research for the next stage. Details: [status](status.md).
 
 ## Pages
 - [domain](domain.md) — what the workflow is and for whom, plus the Claude Code behaviour every design depends on

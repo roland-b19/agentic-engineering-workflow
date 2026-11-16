@@ -95,6 +95,27 @@ class CheckTest(unittest.TestCase):
         (self.root / "src/app.py").write_text("x = 1\n")
         self.assert_finding("WARN", "status.md: covered code has uncommitted changes")
 
+    def decisions(self, body):
+        self.write("decisions.md", page(body))
+        self.write("INDEX.md", "# KB\n- [status](status.md)\n- [decisions](decisions.md)\n")
+
+    def test_decision_number_used_twice(self):
+        self.decisions("## D-001: A (2026-01-01)\n## D-002: B (2026-01-01)\n")
+        self.write("archive/decisions.md", "## D-001: Old A (2025-01-01)\n")
+        self.assert_finding("ERROR", "decision D-001 also in")
+
+    def test_decision_format_example_in_comment_is_ignored(self):
+        self.decisions("<!--\n## D-001: <decision>\n-->\n## D-001: A (2026-01-01)\n")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_conflict_markers(self):
+        self.write("status.md", page("<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\n"))
+        self.assert_finding("ERROR", "status.md: merge conflict markers left in the page")
+
+    def test_heading_underline_is_not_a_conflict(self):
+        self.write("status.md", page("Title\n=======\n"))
+        self.assertEqual(self.check()[0], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

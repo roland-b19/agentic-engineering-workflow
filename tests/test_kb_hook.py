@@ -41,9 +41,9 @@ class HookTest(unittest.TestCase):
         path.write_text("".join(json.dumps(e) + "\n" for e in entries))
         return str(path)
 
-    def run_hook(self, event, transcript, **extra):
-        data = {"hook_event_name": event, "transcript_path": transcript, **extra}
-        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(self.project)}
+    def run_hook(self, event, transcript, project_dir=None, **extra):
+        data = {"hook_event_name": event, "transcript_path": transcript, "cwd": str(self.project), **extra}
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(project_dir or self.project)}
         r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(data),
                            capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -73,6 +73,28 @@ class HookTest(unittest.TestCase):
     def test_silent_without_kb(self):
         (self.project / "docs/kb/INDEX.md").unlink()
         self.assertEqual(self.run_hook("PreCompact", self.transcript([edit("/p/app.py")])), "")
+
+    def test_worktree_session_uses_the_worktree_kb(self):
+        # The main folder's KB is older than the work below; the worktree's own KB was updated
+        # after it, so there is nothing to record.
+        worktree = self.project / ".claude/worktrees/wt"
+        index = worktree / "docs/kb/INDEX.md"
+        index.parent.mkdir(parents=True)
+        index.write_text("# KB\n")
+        os.utime(index, (4_102_444_900, 4_102_444_900))  # just after AFTER
+        out = self.run_hook("PreCompact", self.transcript([edit("/p/app.py")]), cwd=str(worktree / "src"))
+        self.assertEqual(out, "")
+
+    def test_subfolder_cwd_finds_the_checkout_kb(self):
+        out = self.run_hook("PreCompact", self.transcript([edit("/p/app.py")]),
+                            project_dir=self.root / "elsewhere", cwd=str(self.project / "src/deep"))
+        self.assertIn("Knowledge base", out)
+
+    def test_cwd_outside_the_checkout_uses_the_project_dir(self):
+        notes = self.root / "notes"
+        notes.mkdir()
+        out = self.run_hook("PreCompact", self.transcript([edit("/p/app.py")]), cwd=str(notes))
+        self.assertIn("Knowledge base", out)
 
     def test_compact_start_asks_for_update(self):
         out = self.run_hook("SessionStart", self.transcript([edit("/p/app.py")]), source="compact")

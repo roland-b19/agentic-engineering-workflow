@@ -20,11 +20,12 @@ last_verified: 2026-11-16
 | Code review | not started |
 | CI and PRs | not started |
 | Deploy | not started |
-| Parallel agents and sessions | not started |
+| Parallel agents and sessions | started: parallel writing sessions and subagents in git worktrees, merged by merge-branch (D-024, D-025, D-026). Not yet used for real; other parts of the stage (how to split work across agents, orchestration) not designed yet |
 
 More stages may be added as the research goes on.
 
 ## Next steps
+- Use merge-branch on the first real parallel session, and fix what it gets wrong.
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6).
 - After the next stage, capture the loop for changing the workflow (research in, compare with the decisions, supersede, migrate every usage, audit) as a skill with make-skill.
 - Once several stages exist, test the workflow on a throwaway project.
@@ -36,4 +37,6 @@ More stages may be added as the research goes on.
   - install the golden rules into the target project's `CLAUDE.md`
   - in an existing codebase, run audit-project before maintain-kb init
   - an update mode that brings later workflow changes, agents included, into installed projects, keeping their adaptations (D-019)
-  - add `!.claude/` to the target's `.gitignore` when the user's global git ignore excludes `.claude/` (conventions gotcha)
+  - add `!.claude/` to the target's `.gitignore` when the user's global git ignore excludes `.claude/` (conventions gotcha), and then also `.claude/worktrees/`
+  - set `worktree.baseRef: "head"` in the target's `.claude/settings.json`, and add `docs/kb/log/*.md merge=union` to its `.gitattributes` (D-024, D-026)
+  - list the target's gitignored files a worktree needs (such as `.env`) in `.worktreeinclude`, and large dependency folders in `worktree.symlinkDirectories`

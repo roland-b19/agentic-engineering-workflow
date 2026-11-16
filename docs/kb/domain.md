@@ -21,7 +21,15 @@ These facts constrain every design choice. Re-check them when Claude Code update
   - `SessionEnd` cannot reach the model; it can only leave files for the next session.
   - A session only loads hook settings from directories that had a settings file when it started. A newly created `.claude/settings.json` needs a new session.
 - **Auto memory** lives in `~/.claude/projects/<project>/memory/`, outside the repo. Its `MEMORY.md` index loads every session and is cut off at about 200 lines.
-- **Transcripts** are JSONL files in `~/.claude/projects/<project>/`, deleted after `cleanupPeriodDays` (default 30).
+- **Transcripts** are JSONL files in `~/.claude/projects/<project>/`, deleted after `cleanupPeriodDays` (default 30). Each worktree path counts as its own project folder there.
+- **Worktrees** (docs checked 2026-11-16, v2.1.312; parts confirmed in a test worktree):
+  - `claude --worktree <name>` creates `.claude/worktrees/<name>` on branch `worktree-<name>`. The desktop app's Worktree toggle (off by default) uses the same folder with branches `claude/<name>`. A subagent with `isolation: worktree` gets one too; it is removed if the agent changed nothing, and otherwise kept until the `cleanupPeriodDays` sweep.
+  - New worktrees branch from `origin/<default>` unless `worktree.baseRef` is `"head"`; with the default, a local commit that isn't pushed is missing (confirmed). Uncommitted changes are never copied.
+  - Gitignored files are not copied, except those listed in `.worktreeinclude` (gitignore syntax). `worktree.symlinkDirectories` links folders such as `node_modules` instead of copying them. Neither applies when a `WorktreeCreate` hook replaces git's default.
+  - Project settings, hooks, skills, agents and `.mcp.json` load from the main folder, so a skill edited on a branch is not active until merged. `CLAUDE.md` and `.claude/rules` load from the worktree. `settings.local.json` and auto memory are shared across worktrees.
+  - Hook input `cwd` is the worktree root. The docs say `CLAUDE_PROJECT_DIR` stays at the main folder, but a test run showed the worktree path, so hooks find their root from `cwd`.
+  - EnterWorktree and ExitWorktree (keep or remove) work only on worktrees made by EnterWorktree; remove deletes the folder and its branch. Archiving a desktop session removes a clean worktree but keeps the branch; uncommitted work is kept for about 30 days.
+  - With `!.claude/` in `.gitignore`, `.claude/worktrees/` shows as untracked unless it is ignored too (confirmed).
 
 ## Glossary
 - **KB:** the knowledge base in `docs/kb/`, the project's "second brain".

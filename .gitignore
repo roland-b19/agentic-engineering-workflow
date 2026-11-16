@@ -2,5 +2,7 @@
 __pycache__/
 # The global git ignore excludes .claude/; in this repo it holds the workflow itself.
 !.claude/
+# Worktrees for parallel sessions (D-024) live here; each is a checkout, not repo content.
+.claude/worktrees/
 .claude/settings.local.json
 CLAUDE.local.md

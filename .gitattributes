@@ -1,0 +1,2 @@
+# Log entries appended on two branches merge without a conflict (D-026).
+docs/kb/log/*.md merge=union

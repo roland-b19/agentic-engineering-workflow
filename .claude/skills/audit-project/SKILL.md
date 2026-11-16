@@ -14,6 +14,7 @@ The goal is a codebase where every agent finds one way to do each thing and noth
 ## 2. Find the problems
 For more than 5 files, give the scan to Explore subagents (one per area), so file dumps stay out of this context. Ask each for findings with file paths and evidence, not file contents. Look for:
 - **Dead:** unused code, files, exports, dependencies, config and feature flags, commented-out code, and TODOs for work that's done or dropped.
+- **Dead branches and worktrees:** branches already merged into the main branch (`git branch --merged <main branch>`, leaving out the main branch itself), worktrees whose branch is merged or gone (`git worktree list`), and stale worktree entries (`git worktree prune --dry-run`). A branch or worktree with unmerged work goes on the ask list, never the remove list.
 - **Competing patterns:** two or more ways of doing the same job, such as data access, error handling, logging, state, API calls, tests, naming or folder layout.
 - **Deprecated leftovers:** usages of patterns marked deprecated on the KB conventions page. Check that the list of remaining usages in status is still accurate.
 - **Convention drift:** code that doesn't follow the KB conventions page.
