@@ -26,6 +26,12 @@ These facts constrain every design choice. Re-check them when Claude Code update
   - When a session starts with a project skill named `verify` or `simplify`, Claude is told to run it before each commit, except for changes to docs or tests only (v2.1.286+). The bundled skills don't count.
   - The desktop Preview pane's auto-verify is on by default: after each edit Claude screenshots and clicks through the app. `"autoVerify": false` at the top level of `.claude/launch.json` turns it off for a project.
   - Claude in Chrome loads its tools in every session when enabled by default, which costs context. The iOS Simulator pane is a desktop-app beta on macOS (Xcode required).
+- **Language servers (LSP)** (docs checked 2026-11-16):
+  - Claude Code has a read-only `LSP` tool, used on demand: go to definition, find references, hover (type info), document and workspace symbols, implementations, call hierarchy. It reads the live code, so it is never stale.
+  - Servers come from plugins. The official marketplace `claude-plugins-official` (added by default) has one per language: `clangd-lsp`, `csharp-lsp`, `gopls-lsp`, `jdtls-lsp`, `kotlin-lsp`, `lua-lsp`, `php-lsp`, `pyright-lsp`, `ruby-lsp`, `rust-analyzer-lsp`, `swift-lsp`, `typescript-lsp`. The server binary is installed separately and must be on `PATH` (for example `npm install -g typescript-language-server typescript`); without it the plugin reports `Executable not found in $PATH`.
+  - `enabledPlugins` in the project's `.claude/settings.json` enables a plugin for the project but installs nothing; each machine runs `claude plugin install <name>@claude-plugins-official --scope project`. The server starts on the first edit of a matching file.
+  - After each edit to a file a server handles, its new errors are reported to Claude automatically. They can be turned off only per server (`"diagnostics": false` in the plugin's `.lsp.json`), not globally.
+  - Not available in cloud sessions or with `CLAUDE_CODE_SAFE_MODE=1`. pyright and rust-analyzer can use a lot of memory, and monorepos can show false unresolved-import errors. One server per file extension.
 - **Auto memory** lives in `~/.claude/projects/<project>/memory/`, outside the repo. Its `MEMORY.md` index loads every session and is cut off at about 200 lines.
 - **Transcripts** are JSONL files in `~/.claude/projects/<project>/`, deleted after `cleanupPeriodDays` (default 30). Each worktree path counts as its own project folder there.
 - **Worktrees** (docs checked 2026-11-16, v2.1.312; parts confirmed in a test worktree):
