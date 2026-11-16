@@ -10,13 +10,13 @@ last_verified: 2026-11-16
 |---|---|
 | Memory and context (knowledge base) | done: `docs/kb/` with product and domain knowledge, maintain-kb, and the KB reminder hook |
 | Capturing repeatable work as skills and subagents | done: make-skill (D-008, D-023) |
-| Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). CI runs the one check command on every PR (D-030); linters and dead-code tools wait for the testing and review stages |
+| Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). CI runs the one check command on every PR (D-030), and the verify Stop hook runs it locally when Claude stops (D-034); dead-code tools wait for the review stage |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | principle adopted (D-004); dedicated research not started |
 | Requirements and spec | not started |
 | Planning | started: features are planned and designed in a new session that then builds them (D-022). How the planning itself is done is not designed yet |
 | Implementation | not started |
-| Testing and verification | not started |
+| Testing and verification | done for now: the verify skill (tiers, test-writing rules, looks at the app only on request, default tools and setup for web, mobile, API and CLI) and the Stop hook for the fast checks, used in this repo, where the hook runs `scripts/check.py` (D-033–D-036). End-to-end tests that need browsers or simulators get their own CI job next to `checks` (D-030). The per-stack setup pages are not yet tried on a real project |
 | Code review | not started |
 | CI and PRs | done: every change goes through a GitHub PR with CI (D-027 to D-030): merge-branch parts A and B, `scripts/check.py`, `.github/workflows/checks.yml`, and the setup steps in merge-branch's `references/setup-github.md`. `main` here is protected: merging needs a PR with a green `checks` run, for admins too |
 | Deploy | not started |
@@ -28,7 +28,7 @@ More stages may be added as the research goes on.
 - Use the PR flow of merge-branch on the next real changes, and fix what it gets wrong.
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6).
 - After the next stage, capture the loop for changing the workflow (research in, compare with the decisions, supersede, migrate every usage, audit) as a skill with make-skill.
-- Once several stages exist, test the workflow on a throwaway project.
+- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app.
 
 ## Open questions
 - How to optimize token usage to the maximum, across every piece of the workflow (the token and usage optimization stage; D-004 is the principle so far). The user will come back to it.

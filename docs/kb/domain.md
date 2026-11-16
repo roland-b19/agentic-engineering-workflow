@@ -19,7 +19,13 @@ These facts constrain every design choice. Re-check them when Claude Code update
   - `SessionStart` (sources `startup`, `resume`, `clear`, `compact`) can inject text with `hookSpecificOutput.additionalContext`.
   - `PreCompact` stdout on success is appended to the compaction instructions, so it can steer the summary; exit code 2 blocks compaction. It cannot make Claude act. (Verified in the v2.1.312 binary.)
   - `SessionEnd` cannot reach the model; it can only leave files for the next session.
+  - `Stop` exit code 2 keeps Claude working, with the hook's stderr as the reason. Its input has `stop_hook_active` (true when Claude is already continuing because of a stop hook). Claude Code ends the turn anyway after 8 blocks in a row with no tool call between them (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`). (Docs checked 2026-11-16.)
   - A session only loads hook settings from directories that had a settings file when it started. A newly created `.claude/settings.json` needs a new session.
+- **Testing features** (docs checked 2026-11-16):
+  - Bundled `/run` launches and drives the app, and bundled `/verify` runs the app to confirm a change, without falling back to tests. A project skill named `verify` at the repo root replaces the bundled one.
+  - When a session starts with a project skill named `verify` or `simplify`, Claude is told to run it before each commit, except for changes to docs or tests only (v2.1.286+). The bundled skills don't count.
+  - The desktop Preview pane's auto-verify is on by default: after each edit Claude screenshots and clicks through the app. `"autoVerify": false` at the top level of `.claude/launch.json` turns it off for a project.
+  - Claude in Chrome loads its tools in every session when enabled by default, which costs context. The iOS Simulator pane is a desktop-app beta on macOS (Xcode required).
 - **Auto memory** lives in `~/.claude/projects/<project>/memory/`, outside the repo. Its `MEMORY.md` index loads every session and is cut off at about 200 lines.
 - **Transcripts** are JSONL files in `~/.claude/projects/<project>/`, deleted after `cleanupPeriodDays` (default 30). Each worktree path counts as its own project folder there.
 - **Worktrees** (docs checked 2026-11-16, v2.1.312; parts confirmed in a test worktree):

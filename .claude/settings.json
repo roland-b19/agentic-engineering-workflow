@@ -8,6 +8,9 @@
     ],
     "SessionEnd": [
       { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/maintain-kb/scripts/kb_hook.py\"", "timeout": 10 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/verify/scripts/verify_hook.py\" python3 scripts/check.py", "timeout": 300 }] }
     ]
   }
 }
