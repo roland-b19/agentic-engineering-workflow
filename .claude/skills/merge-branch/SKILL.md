@@ -1,25 +1,20 @@
 ---
 name: merge-branch
-description: Takes a finished change into the default branch through a GitHub pull request, then removes its branch and worktree. Use as soon as a change is done and its checks pass (golden rule 4), when the user says "open a PR", "merge this branch", "merge into main", "finish this worktree" or "we're done here, merge it", or to bring in the branch of a subagent that ran with `isolation: worktree`.
+description: Takes a finished change into the default branch through a GitHub pull request, then removes its branch and worktree. Use as soon as a change is done and its checks pass, when the user says "open a PR" or "merge this branch", or to bring in a subagent's worktree branch.
 ---
 
 # Merge a branch
 
-Every change reaches the default branch through a GitHub pull request: CI runs the project's checks on it and the user reviews the diff there (the "Getting a change into main" rule on the KB conventions page). The session that made the change runs this skill, because it knows the change best.
-
-What allows what:
-- A finished change (golden rule 4) is the OK to commit on its branch, push that branch and open its PR. Run part A then, without asking.
-- Only the user's request to merge allows part B. The exception: the KB conventions page says "Merge on green: on", and then a green CI allows it too.
-- Never commit to or push the default branch, never force-push without the user's OK, and never use `gh pr merge --admin`.
+Every change reaches the default branch through a GitHub pull request: CI runs the project's checks on it and the user reviews the diff there. The session that made the change runs this skill, because it knows the change best. Golden rule 4 says when to commit, push, open the PR and merge. On top of it: never use `gh pr merge --admin`, and a subagent's worktree branch never gets its own PR: it is merged into this session's branch (step 1.4).
 
 ## 1. Find the branch and the target
 1. Run `git worktree list --porcelain`. The first `worktree` entry is the **main folder**. Every other entry is a worktree.
-2. The **target** is the remote's default branch: `git symbolic-ref --short refs/remotes/origin/HEAD` prints it, for example `origin/main`. If that fails, run `git remote set-head origin --auto` and try again. If there is no `origin` on GitHub, or `gh auth status` fails, the project isn't set up for PRs: stop, and offer the steps in `references/setup-github.md`. Below, `<target>` is `origin/main` and `<main>` is `main`.
+2. The **target** is the remote's default branch: `git symbolic-ref --short refs/remotes/origin/HEAD` prints it, for example `origin/main`. If that fails, run `git remote set-head origin --auto` and try again. If there is no `origin` on GitHub, or `gh auth status` fails, the project isn't set up for PRs: stop, and offer the steps in `.claude/skills/merge-branch/references/setup-github.md`. Below, `<target>` is `origin/main` and `<main>` is `main`.
 3. The **branch** is `git branch --show-current` in this session's folder.
    - It prints `<main>` (a session in the main folder): create the branch now, before any commit: `git switch -c claude/<short-topic>`. Uncommitted changes come with it.
    - It prints nothing (detached HEAD): ask the user which branch the work belongs on.
-4. **A subagent's worktree** (it ran with `isolation: worktree`): its work is part of this session's change. In the worktree path the agent reported, commit anything uncommitted. Then, in this session's folder, run `git merge <its branch>`, `git worktree remove <its folder>` and `git branch -d <its branch>`. Its work now reaches main with this session's PR. Go on with this session's branch.
-5. `gh pr view --json number,url,state` shows this branch's PR. With no PR, part A opens one; with a merged one, the branch is done: go to step 6. With a closed one, ask the user whether to reopen it (`gh pr reopen <number>`) or leave the branch unmerged; a push doesn't reopen it.
+4. **A subagent's worktree** (it ran with `isolation: worktree`): commit anything uncommitted in the worktree path it reported. Then, in this session's folder, run `git merge <its branch>`, `git worktree remove <its folder>` and `git branch -d <its branch>`, and go on with this session's branch.
+5. `gh pr view --json number,url,state` shows this branch's PR. With no PR, part A opens one; with a merged one, the branch is done: follow `.claude/skills/merge-branch/references/merge.md` from step 6, "Update local main". With a closed one, ask the user whether to reopen it (`gh pr reopen <number>`) or leave the branch unmerged; a push doesn't reopen it.
 
 ## Part A: open or update the PR
 
@@ -48,35 +43,8 @@ GitHub's PR merge ignores `merge=union`, so the branch must already contain the 
 1. Push: `git push -u origin <branch>`.
 2. If the branch has no PR yet, open one: `gh pr create --base <main> --title "<what the change does>" --body-file <file>`. The body says what changed and why, how it was checked, and which decisions it adds, and ends with the attribution lines the session was given for pull requests. An existing PR picks up the push by itself.
 3. Wait for CI. If the app running this session watches the PR's CI for you (the Claude desktop app does), leave the waiting to it. Otherwise run `gh pr checks <number> --watch --fail-fast`, in the background when CI takes more than two minutes. When a check fails, read `gh run view <run-id> --log-failed`, fix the cause, run the checks locally, commit, and go back to step 4.1.
-4. Report the PR link, and the CI result once it is in. Say the PR waits for the user's review and their word to merge, or, with "Merge on green: on", go to step 5 once CI is green. Post `/code-review` findings on the PR (`/code-review --comment`) only when the user asks.
+4. Report the PR link, and the CI result once it is in. Say the PR waits for the user's review and their word to merge, or, with "Merge on green: on", go to Part B once CI is green. Post `/code-review` findings on the PR (`/code-review --comment`) only when the user asks.
 
 ## Part B: merge the PR
 
-## 5. Merge
-1. Run step 3 again; it stops at 3.1 when the target hasn't moved. If it committed anything, run step 4 (push and wait for green CI) before going on.
-2. Run `gh pr merge <number> --merge --match-head-commit "$(git rev-parse HEAD)"`. Merge commits only: they keep the branch's commit hashes, so `Audit clean at <commit>` lines stay valid.
-3. If GitHub refuses because the branch is behind, go back to step 5.1. If it refuses because checks are pending or failing, go back to step 4.3. Any other refusal: report it to the user.
-
-## 6. Update local main
-1. If this session is in the main folder, run `git switch <main>` there.
-2. Run `git fetch origin`. All worktrees share one set of refs, so this one fetch serves them all. Don't prune yet: step 7 needs the branch's remote-tracking ref.
-3. Move local `<main>` to `<target>`, by a fast-forward only:
-   - **The main folder has `<main>` checked out:** run `git -C <main folder> merge --ff-only <target>`. If local changes there would be overwritten, another session is writing in the main folder: stop and tell the user which files block the update; don't touch them.
-   - **It is on another branch** (its session is working on a change): run `git fetch . <target>:<main>`, a local fetch with no network round trip.
-
-## 7. Clean up
-Golden rule 2: the branch and its worktree are dead once merged. Remove the local branch with the tool that made it, so that tool's own records stay right:
-- **Branch made in the main folder (step 1.3):** `git branch -d <branch>`.
-- **Worktree entered with EnterWorktree:** call ExitWorktree with `remove`. It deletes the folder and the branch.
-- **Desktop app session:** run `git checkout --detach` in the branch folder, then `git -C <main folder> branch -d <branch>`. Tell the user the session can be archived now; archiving removes its worktree.
-- **`claude --worktree` session in the terminal:** detach and delete the branch as above. Tell the user to choose remove when Claude asks about the worktree on exit.
-
-`git branch -d` accepts a branch merged into its upstream (the remote-tracking ref, still there because step 6 didn't prune) or into the HEAD where it runs. Never use `-D` to get past a refusal without the user's OK: it means some work may be lost.
-
-Then run `git fetch --prune origin`, which drops the branch's remote-tracking ref; GitHub deleted the branch itself on merge (a repo setting, `references/setup-github.md`).
-
-## 8. Verify and report
-1. `git -C <main folder> rev-parse <main> <target>` prints the same commit twice.
-2. `git branch --list <branch>` prints nothing, and `git worktree list` no longer lists the branch folder, unless removal waits on the user.
-
-Report in 2–4 lines: the PR link and its merge commit, the decisions renumbered, conflicts resolved and how, and any cleanup left to the user.
+When the user says merge (or the KB conventions page says "Merge on green: on" and CI is green), read `.claude/skills/merge-branch/references/merge.md` and follow it.

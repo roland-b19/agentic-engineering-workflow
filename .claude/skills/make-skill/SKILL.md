@@ -1,6 +1,6 @@
 ---
 name: make-skill
-description: Turns a workflow, procedure or set of rules from the current conversation into a reusable Claude Code skill or subagent, or updates an existing one with what was learned. Use when the user says "turn what we did into a skill", "make this a skill", "make this an agent", "turn this into a subagent", "save this as a skill", "update the X skill with this", or asks to capture a repeatable process for later.
+description: Turns a procedure or rules from the current conversation into a reusable skill or subagent, or updates an existing one. Use when the user says "turn what we did into a skill", "make this an agent" or "update the X skill with this", or asks to capture a repeatable process.
 argument-hint: "[optional skill name or focus]"
 ---
 
@@ -16,7 +16,7 @@ Not every repeated thing is a skill. Pick the cheapest mechanism that works and 
 |---|---|
 | A one-line rule Claude needs in almost every session and would get wrong without it ("always use pnpm") | `CLAUDE.md`. It loads every session, so add nothing that a skill, a hook or the knowledge base can hold instead. |
 | A fact, convention or preference needed only for some tasks | The knowledge base page that owns it, via maintain-kb Update. If the project has no knowledge base, offer to create one (maintain-kb). |
-| "Every time X happens, do Y", done the same way each time | A hook in `.claude/settings.json`. It runs without the model and costs no tokens. |
+| "Every time X happens, do Y", done the same way each time | A hook. It runs without the model and costs no tokens. Its script goes in `.claude/skills/<owning skill>/scripts/`, its settings entry ships as `.claude/skills/<owning skill>/assets/hook-settings.json`, and the same entry goes in `.claude/settings.json`. |
 | A multi-step procedure, judgment calls, or domain rules used repeatedly | A skill (continue below) |
 | A procedure that needs no user input once started, where a separate context pays for itself through at least one of: lots of reading where only the conclusion matters, an independent review, restricted tools, a cheaper model, or work run in parallel | A subagent (continue below) |
 | A change to something an existing skill already covers | Update that skill rather than creating a new one |
@@ -45,11 +45,11 @@ If everything is clear, skip this step.
 
 ## 4. Choose the location
 
-Put a skill in `<repo>/.claude/skills/<name>/` and a subagent in `<repo>/.claude/agents/<name>.md`. Both live in each project, not in `~/.claude/`, because each project may need its own small changes. If it would help other projects too, say so, so the user can add it to the workflow's planned setup skill, which will install skills and agents into each project.
+Put a skill in `<repo>/.claude/skills/<name>/` and a subagent in `<repo>/.claude/agents/<name>.md`. Both live in each project, not in `~/.claude/`, because each project may need its own small changes. If it would help other projects too, say so.
 
 ## 5. Write the skill
 
-For a subagent, read `references/subagent.md` now; it also covers the subagent's test.
+For a subagent, read `.claude/skills/make-skill/references/subagent.md` now; it also covers the subagent's test.
 
 ```
 <name>/
@@ -59,7 +59,7 @@ For a subagent, read `references/subagent.md` now; it also covers the subagent's
   assets/        templates and files the skill copies or fills in
 ```
 
-Create only the folders the skill needs.
+Create only the folders the skill needs. Point to the skill's own files by full repo path (`.claude/skills/<name>/references/x.md`, `.claude/skills/<name>/assets/x`, `python3 .claude/skills/<name>/scripts/x.py`), never by a bare relative path or the skill's base directory: a skill that an agent preloads may not know its base directory.
 
 **Frontmatter**
 - `name`: kebab-case, starting with a verb (`make-skill`, `audit-project`), matching the folder name.
@@ -73,7 +73,7 @@ Create only the folders the skill needs.
 - Turn steps that are identical every run (scaffolding, validation, data transforms) into scripts in `scripts/`, written the way the project's KB conventions say, and make them print only what's needed. Running a script is far cheaper than reasoning through the same steps.
 - Include a **verification step** that checks the definition of done, before any final report.
 - Use no secrets and no machine-specific absolute paths (use `~` or arguments instead).
-- Point to the skill's own files by repo path, such as `python3 .claude/skills/<name>/scripts/x.py`, never by the skill's base directory: a skill that an agent preloads may not know its base directory.
+- Name no project-specific decision IDs or KB sections: the skill is copied into other projects, where they mean something else or nothing. Give the reason in a few words instead.
 
 ## 6. Test it
 
