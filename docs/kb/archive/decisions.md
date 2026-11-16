@@ -1,6 +1,6 @@
 # Archived decisions
 
-Superseded decisions, oldest first. Each names the decision that replaced it.
+Superseded and obsolete decisions, in the order they were archived. Each Status line says why.
 
 ## D-024: Parallel writing sessions work in git worktrees; the main folder has at most one writer (2026-11-16)
 - **Why:** two sessions writing in one folder overwrite each other's files and mix their changes in one diff. A worktree gives a session its own folder on its own branch of the same repo. The rule is a count, so every agent reads it the same way: the main folder has at most one session that changes files, and every other writing session, plus any subagent that writes while another writer runs (`isolation: worktree`), works in its own worktree. Read-only sessions and subagents share the main folder. Working one session at a time needs no worktree and no merge. New worktrees branch from local main (`worktree.baseRef: "head"` in `.claude/settings.json`), so commits that aren't pushed yet are included. Uncommitted work never is, so the starting session commits first (with the user's OK) or its brief names what is missing.
@@ -11,3 +11,16 @@ Superseded decisions, oldest first. Each names the decision that replaced it.
 - **Why:** the session that made the change knows it best, so it resolves the conflicts. Once the user says to merge, it commits, merges local main into its branch, runs the checks, and fast-forwards main. If main moved in the meantime, the fast-forward fails and the session merges again, so two merges can't overwrite each other. Merging main in rewrites no history, so it also works for pushed branches. Then it deletes the branch and leaves the worktree for removal by the tool that made it (golden rule 2). audit-project's dead scan also lists merged branches, leftover worktrees and stale worktree entries, because the desktop app keeps a session's branch after archiving it. Unmerged or abandoned work is removed only after the user's OK.
 - **Rejected:** rebasing onto main (conflicts can come up once per commit, and pushed branches need a force-push). GitHub pull requests (they belong to the CI and PRs stage, not designed yet). Leaving cleanup to the app's archive and 30-day sweep (branches are never deleted).
 - **Status:** superseded by D-028 (2026-11-16)
+
+## D-009: Claude's auto memory holds no project facts; the KB is the single source (2026-11-16)
+- **Why:** one home per fact. Auto memory now only points to the KB.
+- **Status:** merged into D-014 (2026-11-16, D-039)
+
+## D-013: The project is a private GitHub repo (2026-11-16)
+- **Why:** history and review for every workflow change, and git is what lets the KB check flag stale pages through `covers`.
+- **Status:** obsolete (2026-11-16): the GitHub repo is part of the PR flow now, D-027 to D-030 (D-039)
+
+## D-018: The fresh-agent hand-off test is a one-time check of the workflow itself (2026-11-16)
+- **Why:** it proves that a new agent with no chat history can continue from the repo alone and answer the hard cases the same way. Running it once in this project validates the design; repeating it would cost tokens for no new information.
+- **Rejected:** shipping it as a skill or rerunning it at milestones (the audit and golden rule 4 already cover ongoing hand-off readiness).
+- **Status:** obsolete (2026-11-16): the one-time test ran, see log 2026-11 (D-039)

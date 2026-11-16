@@ -10,7 +10,7 @@ last_verified: <YYYY-MM-DD>
 
 ## One way to do each job
 <One bullet per job: the project's one way to do it (golden rule 1).>
-- **Checks:** <the one check command> passes, and /simplify and /code-review have run on the change; fix each finding or list it in the PR. Changes to docs or the KB only skip /simplify and /code-review.
+- **Checks:** the verify skill has run at the change's tier, <the one check command> passes, and /simplify and /code-review have run on the change; fix each finding or list it in the PR. Changes to docs or the KB only skip /simplify and /code-review.
 - **Merge on green:** off
 
 Deprecated patterns: none.

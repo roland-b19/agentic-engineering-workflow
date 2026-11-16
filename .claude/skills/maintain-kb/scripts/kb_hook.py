@@ -78,9 +78,9 @@ def files_changed_since(cwd, since):
     catches work the transcript shows no edit for, such as Bash writes and subagents. False without git."""
     try:
         top = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"],
-                             capture_output=True, timeout=10).stdout.strip()
+                             capture_output=True, timeout=4).stdout.strip()
         status = subprocess.run(["git", "-C", cwd, "status", "--porcelain", "-z", "--untracked-files=all"],
-                                capture_output=True, timeout=10).stdout
+                                capture_output=True, timeout=4).stdout
     except (OSError, subprocess.TimeoutExpired):
         return False
     if not top:
