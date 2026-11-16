@@ -1,0 +1,21 @@
+# Runs the repo's one check command on a clean machine for every pull request (D-030).
+# The job name `checks` is the status that branch protection requires on main.
+name: checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # The checks use only the standard library and the runner's python3.
+      - run: python3 scripts/check.py
+  # Tests that need extra setup, such as browsers, get their own job here.
+  # Add its name to the required checks on main.

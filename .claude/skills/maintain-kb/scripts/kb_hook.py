@@ -81,6 +81,22 @@ def kb_exists(cwd):
     return os.path.isfile(os.path.join(cwd, KB, "INDEX.md"))
 
 
+def kb_root(data):
+    """The checkout whose KB this session edits, or None: the nearest folder at or above the session's
+    cwd that has a KB. In a worktree that is the worktree, which CLAUDE_PROJECT_DIR may not name, and
+    after a cd into a subfolder it is still the checkout root. CLAUDE_PROJECT_DIR is the fallback for a
+    cwd outside the checkout, such as an added working directory."""
+    folder = os.path.abspath(data.get("cwd") or os.getcwd())
+    while True:
+        if kb_exists(folder):
+            return folder
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            project = os.environ.get("CLAUDE_PROJECT_DIR")
+            return project if project and kb_exists(project) else None
+        folder = parent
+
+
 def say_context(text):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
 
@@ -92,9 +108,8 @@ def main():
         return
     event = data.get("hook_event_name")
     transcript = data.get("transcript_path") or ""
-    # The project root, not the session's current folder, which may be a subfolder after a cd.
-    cwd = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
-    if not kb_exists(cwd):
+    cwd = kb_root(data)
+    if not cwd:
         return
     marker = os.path.join(os.path.dirname(transcript), "kb-pending.json") if transcript else ""
 

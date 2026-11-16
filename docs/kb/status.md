@@ -10,7 +10,7 @@ last_verified: 2026-11-16
 |---|---|
 | Memory and context (knowledge base) | done: `docs/kb/` with product and domain knowledge, maintain-kb, and the KB reminder hook |
 | Capturing repeatable work as skills and subagents | done: make-skill (D-008, D-023) |
-| Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). Automatic enforcement waits for the testing, review and CI stages |
+| Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). CI runs the one check command on every PR (D-030); linters and dead-code tools wait for the testing and review stages |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | principle adopted (D-004); dedicated research not started |
 | Requirements and spec | not started |
@@ -18,13 +18,14 @@ last_verified: 2026-11-16
 | Implementation | not started |
 | Testing and verification | not started |
 | Code review | not started |
-| CI and PRs | not started |
+| CI and PRs | done: every change goes through a GitHub PR with CI (D-027 to D-030): merge-branch parts A and B, `scripts/check.py`, `.github/workflows/checks.yml`, and the setup steps in merge-branch's `references/setup-github.md`. `main` here is protected: merging needs a PR with a green `checks` run, for admins too |
 | Deploy | not started |
-| Parallel agents and sessions | not started |
+| Parallel agents and sessions | started: parallel writing sessions and subagents in git worktrees, each branch reaching main through its PR with merge-branch (D-026, D-027, D-028). Not yet used for real; other parts of the stage (how to split work across agents, orchestration) not designed yet |
 
 More stages may be added as the research goes on.
 
 ## Next steps
+- Use the PR flow of merge-branch on the next real changes, and fix what it gets wrong.
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6).
 - After the next stage, capture the loop for changing the workflow (research in, compare with the decisions, supersede, migrate every usage, audit) as a skill with make-skill.
 - Once several stages exist, test the workflow on a throwaway project.
@@ -36,4 +37,7 @@ More stages may be added as the research goes on.
   - install the golden rules into the target project's `CLAUDE.md`
   - in an existing codebase, run audit-project before maintain-kb init
   - an update mode that brings later workflow changes, agents included, into installed projects, keeping their adaptations (D-019)
-  - add `!.claude/` to the target's `.gitignore` when the user's global git ignore excludes `.claude/` (conventions gotcha)
+  - add `!.claude/` to the target's `.gitignore` when the user's global git ignore excludes `.claude/` (conventions gotcha), and then also `.claude/worktrees/`
+  - add `docs/kb/log/*.md merge=union` to the target's `.gitattributes` (D-026)
+  - set the target up for PRs with merge-branch's `references/setup-github.md`: its one check command, the CI workflow, and default-branch protection with the user's OK (D-027, D-030)
+  - list the target's gitignored files a worktree needs (such as `.env`) in `.worktreeinclude`, and large dependency folders in `worktree.symlinkDirectories`

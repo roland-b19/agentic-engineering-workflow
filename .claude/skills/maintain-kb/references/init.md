@@ -5,6 +5,7 @@
    - `INDEX.md`, `domain.md`, `architecture.md`, `decisions.md`, `conventions.md`, `status.md`
    - `log/<current YYYY-MM>.md`
    - Create `archive/` only when something first needs archiving.
+   - Add the line `docs/kb/log/*.md merge=union` to the project's `.gitattributes`, creating it if it's missing, so log entries appended on two branches merge without a conflict.
 3. Fill in the content. Follow the rules in SKILL.md, especially the first: store the why, not the what.
    - **New project:** take the goal, users, product and domain knowledge, scope, constraints, decisions so far (with the rejected alternatives) and the user's working preferences from the conversation. If the goal or key constraints haven't been stated, ask with AskUserQuestion (at most 4 questions).
    - **Existing codebase:** give the exploration to an Explore subagent, so file dumps stay out of this session's context. Ask it for the purpose, the main components and how they connect, entry points, build and test commands, and notable patterns. Write `architecture.md` from its summary, splitting off a topic page for any part that would push it past 250 lines, with `covers:` globs on each page. Record only what the code can't tell you. Don't guess at intent you can't derive ("why X over Y", what the product is for, domain rules): ask the user, or list it as an open question in `status.md`. `domain.md` usually needs the user, since code shows rules but rarely their reasons.

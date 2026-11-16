@@ -12,7 +12,8 @@ Every instruction has one home:
 - `tools`: always an explicit list with only the tools the steps use. An agent is read-only when this list has none of Edit, Write, NotebookEdit and Bash (Bash can change files).
 - `model`: `inherit`, unless a cheaper model is a reason for the agent. Then use the cheapest model that passes the test below.
 - `omitClaudeMd: true` for a read-only agent, to save tokens on every run. Its body then names the KB pages it must read. Any other agent keeps `CLAUDE.md`, so it follows the golden rules.
-- Never set `memory`: project facts live in the KB. Never set `permissionMode`: the agent follows the user's own permission settings. Add other fields (`maxTurns`, `effort`, `isolation`, `hooks`, `mcpServers`) only when a step needs them.
+- Never set `memory`: project facts live in the KB. Never set `permissionMode`: the agent follows the user's own permission settings. Add other fields (`maxTurns`, `effort`, `hooks`, `mcpServers`) only when a step needs them.
+- `isolation: worktree` when the agent changes files and may run while another session or agent writes in the same folder: it then works in its own worktree and branch, so neither overwrites the other. The session that started it merges that branch with the merge-branch skill. A read-only agent never needs it.
 
 ## Body
 - The agent starts with no conversation history: it has only the delegation message, its body, preloaded skills and, unless omitted, `CLAUDE.md`. State the inputs the delegation message must give.
