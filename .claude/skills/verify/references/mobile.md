@@ -18,7 +18,7 @@ Pick the end-to-end tool by how the app is built. Detox and Maestro are communit
   - full suite: the same without `-only-testing`
   Building for the simulator is slow, so if the unit tests take over a minute, put a faster check in the Stop hook (for example the Swift package's `swift test`) and run the unit tests in the end-to-end tier.
 - **Stable tests:** find elements by accessibility identifier (set `accessibilityIdentifier` in the app), wait with `waitForExistence(timeout:)`, never `sleep`, and reset app state with launch arguments in `setUp`.
-- **Screenshot tests (opt-in, D-029):** snapshot testing needs a package such as swift-snapshot-testing (community, so it is vetted first). Record baselines on one simulator model and OS version, and name both in the test.
+- **Screenshot tests (opt-in, D-035):** snapshot testing needs a package such as swift-snapshot-testing (community, so it is vetted first). Record baselines on one simulator model and OS version, and name both in the test.
 
 ## Detox and Maestro
 - One test file per user flow, named after it, as for every stack.

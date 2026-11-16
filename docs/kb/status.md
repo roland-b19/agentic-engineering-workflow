@@ -10,13 +10,13 @@ last_verified: 2026-11-16
 |---|---|
 | Memory and context (knowledge base) | done: `docs/kb/` with product and domain knowledge, maintain-kb, and the KB reminder hook |
 | Capturing repeatable work as skills and subagents | done: make-skill (D-008, D-023) |
-| Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). The fast checks are enforced by the verify Stop hook (D-028); other automatic enforcement waits for the review and CI stages |
+| Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). The fast checks are enforced by the verify Stop hook (D-034); other automatic enforcement waits for the review and CI stages |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | principle adopted (D-004); dedicated research not started |
 | Requirements and spec | not started |
 | Planning | started: features are planned and designed in a new session that then builds them (D-022). How the planning itself is done is not designed yet |
 | Implementation | not started |
-| Testing and verification | done for now: the verify skill (tiers, test-writing rules, looks at the app only on request, default tools and setup for web, mobile, API and CLI) and the Stop hook for the fast checks, used in this repo (D-027–D-030). The per-stack setup pages are not yet tried on a real project. Wiring the tier commands into CI belongs to the PRs and CI stage |
+| Testing and verification | done for now: the verify skill (tiers, test-writing rules, looks at the app only on request, default tools and setup for web, mobile, API and CLI) and the Stop hook for the fast checks, used in this repo (D-033–D-036). The per-stack setup pages are not yet tried on a real project. Wiring the tier commands into CI belongs to the PRs and CI stage |
 | Code review | not started |
 | CI and PRs | not started |
 | Deploy | not started |

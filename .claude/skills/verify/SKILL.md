@@ -5,7 +5,7 @@ description: Runs the project's committed tests for a change at the right tier (
 
 # Verify a change
 
-Committed tests are the "done" gate (D-027). Each tier is one command that runs headless with no prompts, so CI runs the same commands (D-030).
+Committed tests are the "done" gate (D-033). Each tier is one command that runs headless with no prompts, so CI runs the same commands (D-036).
 
 ## 1. Find the project's checks
 1. Read the Checks entry on the KB conventions page. It names the commands: the fast checks, how to run one end-to-end spec, and the full suite.
