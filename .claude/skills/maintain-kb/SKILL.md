@@ -1,6 +1,6 @@
 ---
 name: maintain-kb
-description: Builds and maintains the project's markdown knowledge base in docs/kb, its "second brain" of product and domain knowledge, decisions, architecture, conventions, status and session history. Use when the user says "update the knowledge base", "update the kb with what we worked on", "build/create the knowledge base", or "check/lint/clean up the kb", and when a task is done, to record its decisions and facts.
+description: Builds and maintains the project's markdown knowledge base in docs/kb, its "second brain" of product and domain knowledge, decisions, architecture, conventions, status and session history. Use when the user says "update the knowledge base", "update the kb with what we worked on", "build/create the knowledge base", or "check/lint/clean up the kb", and right after a change alters a fact, decision, rule or convention, to record it then and there.
 ---
 
 # Maintain the knowledge base
@@ -9,7 +9,7 @@ The knowledge base (KB) lives in `docs/kb/`. It holds what an engineer on the pr
 
 Pick the operation:
 - No `docs/kb/` yet, or "build the knowledge base" → read `references/init.md`.
-- "Update the knowledge base…", or a task is done → follow **Update** below.
+- "Update the knowledge base…", or a change just altered a fact, decision, rule or convention (golden rule 5) → follow **Update** below.
 - "Check / lint / clean up the KB", or the check script flags a past month that needs a rollup → read `references/lint.md`.
 
 ## Rules (for every operation)

@@ -1,0 +1,112 @@
+"""Regression tests for the KB reminder hook (maintain-kb/scripts/kb_hook.py)."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HOOK = Path(__file__).resolve().parents[1] / ".claude/skills/maintain-kb/scripts/kb_hook.py"
+AFTER, BEFORE = "2099-01-01T00:00:00Z", "2000-01-01T00:00:00Z"  # relative to the KB's change time
+
+
+def user(text, ts=AFTER):
+    return {"type": "user", "timestamp": ts, "message": {"content": [{"type": "text", "text": text}]}}
+
+
+def edit(path, ts=AFTER):
+    return {"type": "assistant", "timestamp": ts,
+            "message": {"content": [{"type": "tool_use", "name": "Edit", "input": {"file_path": path}}]}}
+
+
+class HookTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.project = self.root / "project"
+        index = self.project / "docs/kb/INDEX.md"
+        index.parent.mkdir(parents=True)
+        index.write_text("# KB\n")
+        os.utime(index, (1_000_000_000, 1_000_000_000))  # 2001: between BEFORE and AFTER
+        self.transcripts = self.root / "transcripts"
+        self.transcripts.mkdir()
+        self.marker = self.transcripts / "kb-pending.json"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def transcript(self, entries, name="t.jsonl"):
+        path = self.transcripts / name
+        path.write_text("".join(json.dumps(e) + "\n" for e in entries))
+        return str(path)
+
+    def run_hook(self, event, transcript, **extra):
+        data = {"hook_event_name": event, "transcript_path": transcript, **extra}
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(self.project)}
+        r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(data),
+                           capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def test_precompact_silent_below_prompt_threshold(self):
+        self.assertEqual(self.run_hook("PreCompact", self.transcript([user("a"), user("b")])), "")
+
+    def test_precompact_speaks_at_prompt_threshold(self):
+        out = self.run_hook("PreCompact", self.transcript([user("a"), user("b"), user("c")]))
+        self.assertIn("Knowledge base", out)
+
+    def test_app_written_entries_are_not_prompts(self):
+        for text in ("<command-name>/x</command-name>", "<local-command-stdout>ok",
+                     "<task-notification>done", "<bash-input>ls", "[Request interrupted by user]"):
+            with self.subTest(text=text):  # three of a kind would reach the threshold if counted
+                self.assertEqual(self.run_hook("PreCompact", self.transcript([user(text)] * 3)), "")
+
+    def test_entries_before_kb_change_are_ignored(self):
+        entries = [user(t, BEFORE) for t in "abc"] + [edit("/x/app.py", BEFORE)]
+        self.assertEqual(self.run_hook("PreCompact", self.transcript(entries)), "")
+
+    def test_code_edit_is_work_but_kb_edit_is_not(self):
+        self.assertEqual(self.run_hook("PreCompact", self.transcript([edit("/p/docs/kb/status.md")])), "")
+        self.assertIn("Knowledge base", self.run_hook("PreCompact", self.transcript([edit("/p/app.py")])))
+
+    def test_silent_without_kb(self):
+        (self.project / "docs/kb/INDEX.md").unlink()
+        self.assertEqual(self.run_hook("PreCompact", self.transcript([edit("/p/app.py")])), "")
+
+    def test_compact_start_asks_for_update(self):
+        out = self.run_hook("SessionStart", self.transcript([edit("/p/app.py")]), source="compact")
+        ctx = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual(ctx["hookEventName"], "SessionStart")
+        self.assertIn("maintain-kb Update", ctx["additionalContext"])
+
+    def test_session_end_marker_becomes_offer_once(self):
+        t = self.transcript([edit("/p/app.py")])
+        self.assertEqual(self.run_hook("SessionEnd", t), "")
+        self.assertEqual(json.loads(self.marker.read_text()), [t])
+        new = self.transcript([], "new.jsonl")
+        out = self.run_hook("SessionStart", new, source="startup")
+        self.assertIn(t, json.loads(out)["hookSpecificOutput"]["additionalContext"])
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(self.run_hook("SessionStart", new, source="startup"), "")
+
+    def test_session_end_without_work_leaves_no_marker(self):
+        self.run_hook("SessionEnd", self.transcript([user("a")]))
+        self.assertFalse(self.marker.exists())
+
+    def test_marker_keeps_last_three_sessions(self):
+        for i in range(5):
+            self.run_hook("SessionEnd", self.transcript([edit("/p/app.py")], f"s{i}.jsonl"))
+        self.assertEqual([Path(p).name for p in json.loads(self.marker.read_text())],
+                         ["s2.jsonl", "s3.jsonl", "s4.jsonl"])
+
+    def test_bad_or_stale_marker_is_silent_and_removed(self):
+        new = self.transcript([], "new.jsonl")
+        for content in ("not json", '{"a": 1}', '[1, "/missing/transcript.jsonl"]'):
+            self.marker.write_text(content)
+            self.assertEqual(self.run_hook("SessionStart", new, source="startup"), "")
+            self.assertFalse(self.marker.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

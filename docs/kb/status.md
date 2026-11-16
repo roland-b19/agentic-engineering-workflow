@@ -14,7 +14,7 @@ last_verified: 2026-11-16
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | principle adopted (D-004); dedicated research not started |
 | Requirements and spec | not started |
-| Planning | not started |
+| Planning | started: features are planned and designed in a new session that then builds them (D-022). How the planning itself is done is not designed yet |
 | Implementation | not started |
 | Testing and verification | not started |
 | Code review | not started |
@@ -25,12 +25,15 @@ last_verified: 2026-11-16
 More stages may be added as the research goes on.
 
 ## Next steps
-- The user brings research for the next stage.
+- The user brings research for the next stage. Each stage starts in a new session (golden rule 6).
+- After the next stage, capture the loop for changing the workflow (research in, compare with the decisions, supersede, migrate every usage, audit) as a skill with make-skill.
 - Once several stages exist, test the workflow on a throwaway project.
 
 ## Open questions
-- How to package everything as the setup skill (D-002). To be decided near the end of the project. Until it exists, everything lives in this repo as project-level files. Known requirements:
+- How to optimize token usage to the maximum, across every piece of the workflow (the token and usage optimization stage; D-004 is the principle so far). The user will come back to it.
+- How to package everything as the setup skill (D-002). To be decided near the end of the project. The user will use the workflow in other projects only once it's finished. Until then, everything lives in this repo as project-level files. Known requirements:
   - install every skill into the target project's `.claude/skills/`, so each project can adapt its copies (D-015)
   - install the golden rules into the target project's `CLAUDE.md`
   - in an existing codebase, run audit-project before maintain-kb init
+  - an update mode that brings later workflow changes into installed projects, keeping their adaptations (D-019)
   - add `!.claude/` to the target's `.gitignore` when the user's global git ignore excludes `.claude/` (conventions gotcha)

@@ -1,0 +1,100 @@
+"""Regression tests for the KB check script (maintain-kb/scripts/kb_check.py)."""
+import datetime as dt
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+CHECK = Path(__file__).resolve().parents[1] / ".claude/skills/maintain-kb/scripts/kb_check.py"
+TODAY = dt.date.today().isoformat()
+
+
+def page(body="Text.\n", verified=TODAY, extra=""):
+    return f"---\nsummary: A page.\nlast_verified: {verified}\n{extra}---\n\n# Page\n{body}"
+
+
+class CheckTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.kb = self.root / "docs/kb"
+        self.write("INDEX.md", "# KB\n- [status](status.md)\n")
+        self.write("status.md", page())
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, rel, text):
+        path = self.kb / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def check(self):
+        r = subprocess.run([sys.executable, str(CHECK), str(self.kb)], capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+    def assert_finding(self, level, text):
+        code, out = self.check()
+        self.assertIn(text, out)
+        self.assertTrue(any(line.startswith(level) and text in line for line in out.splitlines()), out)
+        self.assertEqual(code, 1 if level == "ERROR" else 0, out)
+
+    def test_clean_kb_passes(self):
+        self.assertEqual(self.check(), (0, "kb_check: 0 errors, 0 warnings (2 files)\n"))
+
+    def test_missing_index(self):
+        (self.kb / "INDEX.md").unlink()
+        self.assert_finding("ERROR", "INDEX.md: missing")
+
+    def test_broken_link(self):
+        self.write("status.md", page("See [x](nope.md).\n"))
+        self.assert_finding("ERROR", "broken link -> nope.md")
+
+    def test_links_in_code_are_ignored(self):
+        self.write("status.md", page("`[x](nope.md)`\n```\n[y](gone.md)\n```\n"))
+        self.assertEqual(self.check()[0], 0)
+
+    def test_unreachable_page(self):
+        self.write("orphan.md", page())
+        self.assert_finding("ERROR", "orphan.md: not reachable from INDEX.md")
+
+    def test_missing_frontmatter(self):
+        self.write("status.md", "# Status\n")
+        self.assert_finding("ERROR", "frontmatter missing 'summary'")
+
+    def test_bad_date(self):
+        self.write("status.md", page(verified="16/11/2026"))
+        self.assert_finding("ERROR", "is not YYYY-MM-DD")
+
+    def test_page_over_cap(self):
+        self.write("status.md", page("line\n" * 250))
+        self.assert_finding("ERROR", "lines > 250")
+
+    def test_index_over_cap(self):
+        self.write("INDEX.md", "# KB\n- [status](status.md)\n" + "line\n" * 60)
+        self.assert_finding("ERROR", "INDEX.md: 62 lines > 60")
+
+    def test_stale_page(self):
+        self.write("status.md", page(verified=(dt.date.today() - dt.timedelta(days=61)).isoformat()))
+        self.assert_finding("WARN", "last verified 61 days ago")
+
+    def test_history_folders_are_exempt(self):
+        self.write("log/2000-01.md", "## Summary\n- old\n")
+        self.write("archive/status.md", "no frontmatter\n")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_past_log_month_needs_summary(self):
+        self.write("log/2000-01.md", "## 2000-01-01 — Entry\n")
+        self.assert_finding("WARN", "log/2000-01.md: past month has no '## Summary'")
+
+    def test_uncommitted_covered_code(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.write("status.md", page(extra="covers: src/**\n"))
+        (self.root / "src").mkdir()
+        (self.root / "src/app.py").write_text("x = 1\n")
+        self.assert_finding("WARN", "status.md: covered code has uncommitted changes")
+
+
+if __name__ == "__main__":
+    unittest.main()

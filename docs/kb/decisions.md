@@ -102,3 +102,23 @@ Newest at the bottom. Superseded decisions move to `archive/decisions.md`.
 - **Why:** it proves that a new agent with no chat history can continue from the repo alone and answer the hard cases the same way. Running it once in this project validates the design; repeating it would cost tokens for no new information.
 - **Rejected:** shipping it as a skill or rerunning it at milestones (the audit and golden rule 4 already cover ongoing hand-off readiness).
 - **Status:** active
+
+## D-019: Installed projects get workflow changes through a versioned update mode in the setup skill (2026-11-16)
+- **Why:** agentic engineering keeps changing, so the workflow will too. Each project has its own copy of the skills (D-015), so a change made here doesn't reach it. This repo gets a version number and a changelog, the setup skill records which version it installed in the target project, and its update mode shows what changed since that version and merges it in, keeping the project's own adaptations. The user will use the workflow in other projects only once it's finished, so this is built together with the setup skill, not before.
+- **Rejected:** linking projects to this repo's skills (D-015). Re-running setup to copy everything again (overwrites each project's adaptations, and nothing records what changed).
+- **Status:** active
+
+## D-020: The workflow's scripts have regression tests (2026-11-16)
+- **Why:** they make changing the workflow safe. `tests/` holds standard-library `unittest` tests for `kb_hook.py` and `kb_check.py`, plus a test that the hand-synced file pairs still match. Writing them found a bug: an unreadable session-end marker was never removed.
+- **Rejected:** one-off fixtures in a scratch folder (lost after one use). pytest (an install for no gain at this size). Tests inside each skill's folder (the synced-copies test is repo-wide, and one place to run them keeps the check to one command).
+- **Status:** active
+
+## D-021: Rules and knowledge are updated in the same change that makes them wrong (2026-11-16)
+- **Why:** anything updated "later" drifts, and the next agent copies the drift. Golden rule 5 makes every change update the rules, skills, KB pages, conventions, tests and docs it made wrong or incomplete, right away. The maintain-kb Update now runs right after such a change instead of at the end of the task. The KB reminder hook and the milestone audit stay as safety nets that catch what slips through.
+- **Rejected:** a Stop hook that checks after every turn (it can't tell a change that needs a KB update from one that doesn't, so it would nag and cost tokens on most turns). Updating at the end of the task (details are lost and drift builds up in between).
+- **Status:** active
+
+## D-022: New features are planned and designed in a new session, which then builds them (2026-11-16)
+- **Why:** a fresh session starts with a clean context, isn't anchored on the work that came before, and starts only from the KB and a short brief, so every feature also tests the hand-off. A new feature is any change that adds or changes what the product or workflow does. Bug fixes, small tweaks and follow-ups to the current work stay in the current session. The session that plans the feature builds it too, while the design is fresh. The agreed design goes into the KB, so nothing depends on chat history. In the desktop app Claude proposes the session itself; elsewhere it gives the user the brief to start one with. How the planning itself is done is left to the planning stage.
+- **Rejected:** a planning subagent (it can't ask the user questions, so the design would be made without them). A separate fresh session for building (one more hand-off, and details from the design talk get lost). Planning every change in a new session (slow and costly for small fixes).
+- **Status:** active

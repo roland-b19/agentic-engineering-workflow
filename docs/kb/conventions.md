@@ -9,7 +9,7 @@ last_verified: 2026-11-16
 - The user brings research (articles, experienced engineers) through the chat, and we turn it into workflow pieces.
 - When asked for options, give 2–3, each with strengths and tradeoffs, and a recommendation. Do your own research rather than agreeing with the user's first idea.
 - Don't build a topic until the user says their questions on it are done.
-- Claude runs the maintain-kb Update when a task is done (golden rule 4). The user can also ask with "update the knowledge base". To capture a process, they say "turn what we did into a skill" (make-skill).
+- Claude runs the maintain-kb Update right after each change that alters a fact, decision, rule or convention, not at the end of the task (golden rule 5, D-021). The user can also ask with "update the knowledge base". To capture a process, they say "turn what we did into a skill" (make-skill).
 
 ## Design principles for workflow pieces
 - **Portable:** nothing is tied to one stack or machine. Stack-specific parts are optional add-ons, because target projects are coding projects of all kinds.
@@ -17,19 +17,22 @@ last_verified: 2026-11-16
 - **Token-lean:** see D-004.
 - **Flexible rules:** see D-003.
 - **Lean `CLAUDE.md`:** see D-012.
+- **Easy to change:** a change replaces a decision (superseded, never deleted), migrates every usage (golden rule 1) and passes the tests. Installed projects get it through the setup skill's update mode (D-019, D-020).
 - **Rules can't be misread:** follow the rule-writing standard in make-skill step 5, so different agents reach the same answer from the same rule (D-017).
 
 ## One way to do each job
 Golden rule 1 applies to this repo too. Follow these, and change one only through the user (D-017).
+- **New feature:** planned and designed in a new session, which then builds it (golden rule 6, D-022). In this repo, each new workflow stage is a new feature.
 - **New skill:** make-skill, into `.claude/skills/<name>/` (D-015).
-- **KB changes:** follow the maintain-kb rules: Update when a task is done, Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.
+- **KB changes:** follow the maintain-kb rules: Update right after each change that alters a fact (golden rule 5), Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.
 - **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder.
 - **Hooks:** wired in `.claude/settings.json`, running a script that lives in the skill it belongs to.
 - **Built tools:** `tools/<name>/`, plus `.mcp.json` for an MCP server (D-016).
-- **Checks (golden rule 4):** `python3 .claude/skills/maintain-kb/scripts/kb_check.py docs/kb` shows 0 errors, and `/simplify` and `/code-review` have run on the change (D-017). A covered-code warning means re-verify that page against the code and set its `last_verified` to today.
+- **Tests:** `tests/test_<name>.py` with the standard library's `unittest`, one file per script or check (D-020).
+- **Checks (golden rule 4):** `python3 -m unittest discover -s tests` passes, `python3 .claude/skills/maintain-kb/scripts/kb_check.py docs/kb` shows 0 errors, and `/simplify` and `/code-review` have run on the change (D-017). A covered-code warning means re-verify that page against the code and set its `last_verified` to today.
 
 Deprecated patterns: none.
 
 ## Gotchas
 - The user's global git ignore excludes `.claude/`. A repo that ships `.claude/` content needs `!.claude/` in its `.gitignore` (this repo has it), or the workflow files silently stay out of git.
-- Two pairs of files are copies that nothing keeps in sync: `.claude/settings.json` and `.claude/skills/maintain-kb/assets/hook-settings.json`, and the KB section of `CLAUDE.md` and `assets/claude-md-snippet.md`. Change both in the same commit.
+- Two pairs of files are copies that nothing keeps in sync: `.claude/settings.json` and `.claude/skills/maintain-kb/assets/hook-settings.json`, and the KB section of `CLAUDE.md` and `assets/claude-md-snippet.md`. Change both in the same commit; `tests/test_synced_copies.py` fails when they differ.

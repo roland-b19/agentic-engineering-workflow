@@ -119,9 +119,12 @@ def main():
         try:
             with open(marker, encoding="utf-8") as f:
                 pending = json.load(f)
-            os.remove(marker)
         except (OSError, ValueError):
-            return
+            pending = []
+        try:
+            os.remove(marker)  # read once, even when unreadable, so a bad marker can't repeat
+        except OSError:
+            pass
         pending = [p for p in pending if isinstance(p, str) and os.path.isfile(p)] if isinstance(pending, list) else []
         if pending:
             say_context(
