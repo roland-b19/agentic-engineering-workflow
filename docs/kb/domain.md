@@ -9,7 +9,7 @@ last_verified: 2026-11-16
 A portable agentic engineering workflow for Claude Code: rules, skills, hooks and a knowledge base that Claude follows by itself, end to end, in any coding project (D-001). It will ship as a setup skill that installs and adapts it to a project's stack (D-002).
 - **User:** a solo developer who builds the workflow from articles and from studying experienced engineers, and then uses it in their own projects.
 - **Target projects:** coding projects of any stack, so nothing may depend on one language or machine.
-- **Out of scope for now:** team or multi-user features, and anything that needs extra infrastructure (D-005).
+- **Out of scope for now:** team or multi-user features, and paid infrastructure beyond GitHub: the workflow uses GitHub and its Actions, whose branch protection on private repos needs a paid plan (D-030).
 
 ## Domain rules: how Claude Code behaves
 These facts constrain every design choice. Re-check them when Claude Code updates.

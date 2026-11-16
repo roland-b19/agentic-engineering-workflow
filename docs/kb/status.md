@@ -20,7 +20,7 @@ last_verified: 2026-11-16
 | Code review | not started |
 | CI and PRs | done: every change goes through a GitHub PR with CI (D-027 to D-030): merge-branch parts A and B, `scripts/check.py`, `.github/workflows/checks.yml`, and the setup steps in merge-branch's `references/setup-github.md`. `main` here is protected: merging needs a PR with a green `checks` run, for admins too |
 | Deploy | not started |
-| Parallel agents and sessions | started: parallel writing sessions and subagents in git worktrees, each branch reaching main through its PR with merge-branch (D-026, D-027, D-028). Not yet used for real; other parts of the stage (how to split work across agents, orchestration) not designed yet |
+| Parallel agents and sessions | started: parallel writing sessions and subagents in git worktrees, each branch reaching main through its PR with merge-branch (D-026, D-027, D-028). Used for real since the CI and PRs stage; other parts of the stage (how to split work across agents, orchestration) not designed yet |
 
 More stages may be added as the research goes on.
 

@@ -5,7 +5,7 @@ Read this at step 5 when step 1 chose a subagent. A subagent is a file `.claude/
 ## Where the steps live
 Every instruction has one home:
 - Only the agent runs the steps → write them in the agent's body.
-- The main session also runs them, for example as `/<name>` → write them in a skill (SKILL.md step 5). The agent is a thin wrapper with the skill's name: frontmatter with `skills: [<skill-name>]`, which loads the skill's full text into the agent when it starts, and a body that says only what to return (plus the KB pages to read, see `omitClaudeMd`). In the wrapped skill, point to its own files by repo path (`.claude/skills/<name>/scripts/x.py`), because a preloaded skill may not know its base directory. Never use a skill's `context: fork` option instead.
+- The main session also runs them, for example as `/<name>` → write them in a skill (SKILL.md step 5). The agent is a thin wrapper with the skill's name: frontmatter with `skills: [<skill-name>]`, which loads the skill's full text into the agent when it starts, and a body that says only what to return (plus the KB pages to read, see `omitClaudeMd`). Never use a skill's `context: fork` option instead.
 
 ## Frontmatter
 - `name` and `description`: as for a skill, with the name matching the file name and the description saying when Claude should hand work to it. Add "Use proactively" only when Claude should delegate without being asked.

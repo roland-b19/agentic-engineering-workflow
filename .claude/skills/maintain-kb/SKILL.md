@@ -62,8 +62,8 @@ last_verified: YYYY-MM-DD
 3. **Apply** with targeted edits. Set `last_verified` to today on each page you changed or checked against the code.
 4. **Log.** Append a session entry to `log/YYYY-MM.md`, creating it from `assets/log-month.md` for a new month. Include the date, a title, 3–6 bullets of what was done or decided (link the `D-NNN` entries) and what's next.
 5. **Index.** Update INDEX.md: the current-state lines, plus the page map if pages were added, renamed or split.
-6. **Check.** Run the check script from this skill's base directory:
-   `python3 <this skill's base directory>/scripts/kb_check.py docs/kb`
+6. **Check.** Run the check script:
+   `python3 .claude/skills/maintain-kb/scripts/kb_check.py docs/kb`
    Fix every ERROR. For each WARN:
    - If a page's covered code changed and was touched this session, re-verify the page.
    - If a past month needs a rollup, do it as described in `references/lint.md`.

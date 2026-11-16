@@ -31,7 +31,7 @@ What allows what:
 ## 3. Bring the branch up to date
 GitHub's PR merge ignores `merge=union`, so the branch must already contain the target, merged locally, before the PR merges.
 1. Run `git fetch origin`. If `git merge-base --is-ancestor <target> HEAD` succeeds, the branch is up to date: go to step 4.
-2. **Renumber the branch's decisions:** run `python3 <this skill's base directory>/scripts/renumber_decisions.py <target>`.
+2. **Renumber the branch's decisions:** run `python3 .claude/skills/merge-branch/scripts/renumber_decisions.py <target>`.
    - It gives the branch's new `D-NNN` decisions the numbers after the target's highest and rewrites every whole-word `D-NNN` it maps, in all tracked text files.
    - If it prints a mapping, review `git diff`: revert any hunk where the `D-NNN` isn't a reference to a KB decision (a test fixture, another kind of ID). Then commit with the message `Renumber decisions after <target> (<old> -> <new>, ...)`.
    - If it prints "nothing to renumber", go on.
