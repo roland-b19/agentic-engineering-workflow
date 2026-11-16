@@ -22,7 +22,7 @@ Being blocked is never the end of a task. Find a tool that closes the gap, or pr
    2. The MCP registry (registry.modelcontextprotocol.io) and Claude Code plugin marketplaces, plus any registry or plugin search tool this session has.
    3. GitHub and package registries (npm, PyPI) for community tools.
 
-3. **Vet each candidate.** Note who maintains it, when it was last updated, its license and what access it needs. For a community tool, read the source before recommending it. If it's too big to read in full, read the parts that matter: install and postinstall scripts, what it can access (files, shell, browser), where it sends data, and how it handles credentials. Then tell the user exactly what you read and what you didn't. Drop anything that sends data somewhere unexplained or asks for more access than the task needs.
+3. **Vet each candidate.** Note who maintains it, when it was last updated, its license and what access it needs. For a community tool, read the source before recommending it. If its source is over 2,000 lines, read the parts that matter: install and postinstall scripts, what it can access (files, shell, browser), where it sends data, and how it handles credentials. Then tell the user exactly what you read and what you didn't. Drop anything that sends data somewhere unexplained or asks for more access than the task needs.
 
 4. **If nothing fits, design the cheapest tool that works:**
    - a script inside the skill that needs it (for a mechanical step)

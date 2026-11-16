@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Knowledge-base reminder hook. One script for four hook events (stdin: hook JSON).
+"""Knowledge-base reminder hook. One script for three hook events (stdin: hook JSON).
 
-PreCompact      -> stdout becomes extra compaction instructions: keep KB-worthy facts in the summary.
+PreCompact      -> if there is unrecorded work, stdout becomes extra compaction instructions:
+                   keep KB-worthy facts in the summary.
 SessionStart    -> source "compact": if work since the KB last changed isn't recorded, tell Claude to run Update.
                    other sources: if an earlier session ended with unrecorded work, tell Claude to offer Update.
 SessionEnd      -> if this session has unrecorded work, leave a marker for the next session.
@@ -16,6 +17,8 @@ from datetime import datetime
 KB = "docs/kb/"
 EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 PROMPTS_THRESHOLD = 3  # user prompts after the last KB change that count as unrecorded work
+# Transcript "user" entries that the app wrote, not the user: slash-command echoes, notifications, interrupts.
+NOT_PROMPTS = ("<command-", "<local-command-", "<task-notification", "<bash-", "[Request interrupted")
 
 
 def kb_changed_at(cwd):
@@ -55,10 +58,10 @@ def unrecorded(transcript, since):
                 continue
             content = (d.get("message") or {}).get("content")
             if d.get("type") == "user" and not d.get("isMeta") and not d.get("isCompactSummary"):
-                if isinstance(content, str) or (
-                    isinstance(content, list)
-                    and any(isinstance(c, dict) and c.get("type") == "text" for c in content)
-                ):
+                if isinstance(content, list):
+                    content = next((c.get("text") for c in content
+                                    if isinstance(c, dict) and c.get("type") == "text"), None)
+                if isinstance(content, str) and not content.lstrip().startswith(NOT_PROMPTS):
                     prompts += 1
             elif d.get("type") == "assistant" and isinstance(content, list):
                 for c in content:
@@ -89,12 +92,15 @@ def main():
         return
     event = data.get("hook_event_name")
     transcript = data.get("transcript_path") or ""
-    cwd = data.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    # The project root, not the session's current folder, which may be a subfolder after a cd.
+    cwd = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
     if not kb_exists(cwd):
         return
     marker = os.path.join(os.path.dirname(transcript), "kb-pending.json") if transcript else ""
 
     if event == "PreCompact":
+        if not has_work(transcript, cwd):
+            return
         print("Knowledge base: keep in the summary every decision (with its reason and rejected "
               "alternatives), user correction or preference, domain or product fact, and open "
               "question not yet written to docs/kb.")
@@ -112,10 +118,11 @@ def main():
             return
         try:
             with open(marker, encoding="utf-8") as f:
-                pending = [p for p in json.load(f) if os.path.isfile(p)]
+                pending = json.load(f)
             os.remove(marker)
         except (OSError, ValueError):
             return
+        pending = [p for p in pending if isinstance(p, str) and os.path.isfile(p)] if isinstance(pending, list) else []
         if pending:
             say_context(
                 "An earlier session ended without updating the knowledge base. In your first reply, "

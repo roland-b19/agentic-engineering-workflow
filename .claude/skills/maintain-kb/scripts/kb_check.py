@@ -6,7 +6,7 @@ Exit code 1 if there are errors.
 
 Checks: INDEX exists and is under its line cap; every page is reachable from
 INDEX; no broken relative links; pages have summary/last_verified frontmatter;
-pages over the size cap; stale last_verified; covered code changed since
+pages over the size cap (errors); stale last_verified; covered code changed since
 last_verified (git); past log months without a rollup summary.
 """
 import argparse
@@ -21,6 +21,8 @@ FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 EXEMPT = ("log", "archive")  # history folders: no frontmatter, need not be indexed
+INDEX_MAX, PAGE_MAX = 60, 250  # caps from maintain-kb SKILL.md rule 6
+STALE_DAYS = 60  # see the KB check staleness age in docs/kb/domain.md Configuration
 
 
 def frontmatter(text):
@@ -47,10 +49,7 @@ def git(args, cwd):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("kb", nargs="?", default="docs/kb")
-    ap.add_argument("--index-max", type=int, default=60)
-    ap.add_argument("--page-max", type=int, default=250)
-    ap.add_argument("--stale-days", type=int, default=60)
+    ap.add_argument("kb", help="path to the knowledge base folder, e.g. docs/kb")
     a = ap.parse_args()
 
     kb = Path(a.kb).resolve()
@@ -84,8 +83,8 @@ def main():
         links[p] = targets
 
         if p == index:
-            if lines > a.index_max:
-                errors.append(f"ERROR INDEX.md: {lines} lines > {a.index_max}; move detail into pages or section indexes")
+            if lines > INDEX_MAX:
+                errors.append(f"ERROR INDEX.md: {lines} lines > {INDEX_MAX}; move detail into pages or section indexes")
             continue
         if rel.split("/")[0] in EXEMPT:
             continue
@@ -94,8 +93,8 @@ def main():
         for key in ("summary", "last_verified"):
             if not fm.get(key):
                 errors.append(f"ERROR {rel}: frontmatter missing '{key}'")
-        if lines > a.page_max:
-            warns.append(f"WARN {rel}: {lines} lines > {a.page_max}; split by subtopic")
+        if lines > PAGE_MAX:
+            errors.append(f"ERROR {rel}: {lines} lines > {PAGE_MAX}; split by subtopic")
 
         lv = fm.get("last_verified")
         if not lv:
@@ -106,7 +105,7 @@ def main():
             errors.append(f"ERROR {rel}: last_verified '{lv}' is not YYYY-MM-DD")
             continue
         age = (today - verified).days
-        if age > a.stale_days:
+        if age > STALE_DAYS:
             warns.append(f"WARN {rel}: last verified {age} days ago; re-verify")
         covers = [c.strip() for c in fm.get("covers", "").split(",") if c.strip()]
         if covers and repo:

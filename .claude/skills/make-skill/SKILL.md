@@ -4,7 +4,7 @@ description: Turns a workflow, procedure or set of rules from the current conver
 argument-hint: "[optional skill name or focus]"
 ---
 
-# Make Skill
+# Make a skill
 
 Capture a procedure the user walked through in this conversation as a lean, reliable skill that a future session can follow without this conversation's context.
 
@@ -15,7 +15,7 @@ Not every repeated thing is a skill. Pick the cheapest mechanism that works and 
 | What it is | Where it goes |
 |---|---|
 | A one-line rule Claude needs in almost every session and would get wrong without it ("always use pnpm") | `CLAUDE.md`. It loads every session, so add nothing that a skill, a hook or the knowledge base can hold instead. |
-| A fact, convention or preference needed only for some tasks | The knowledge base page that owns it, via maintain-kb Update (or `CLAUDE.md` if the project has no knowledge base) |
+| A fact, convention or preference needed only for some tasks | The knowledge base page that owns it, via maintain-kb Update. If the project has no knowledge base, offer to create one (maintain-kb). |
 | "Every time X happens, do Y", done the same way each time | A hook in `.claude/settings.json`. It runs without the model and costs no tokens. |
 | A multi-step procedure, judgment calls, or domain rules used repeatedly | A skill (continue below) |
 | A change to something an existing skill already covers | Update that skill rather than creating a new one |
@@ -44,7 +44,7 @@ If everything is clear, skip this step.
 
 ## 4. Choose the location
 
-Put the skill in `<repo>/.claude/skills/<name>/`. Skills live in each project, not in `~/.claude/skills/`, because each project may need its own small changes. If the skill would help other projects too, say so, so the user can copy it there.
+Put the skill in `<repo>/.claude/skills/<name>/`. Skills live in each project, not in `~/.claude/skills/`, because each project may need its own small changes. If the skill would help other projects too, say so, so the user can add it to the workflow's setup skill, which installs skills into each project.
 
 ## 5. Write the skill
 
@@ -59,16 +59,16 @@ Put the skill in `<repo>/.claude/skills/<name>/`. Skills live in each project, n
 Create only the folders the skill needs.
 
 **Frontmatter**
-- `name`: kebab-case, starting with a verb where possible, matching the folder name.
+- `name`: kebab-case, starting with a verb (`make-skill`, `audit-project`), matching the folder name.
 - `description`: third person. Say what it does and when to use it, including the user's likely trigger phrases. It is the only part loaded in every session and decides whether the skill fires, so make it specific enough not to fire on unrelated tasks. Keep it to 1–3 sentences.
 
 **Body** (it costs tokens every time the skill runs)
 - Numbered, imperative steps. Aim for under ~150 lines.
 - Write each rule as a command with a test someone could check, plus a short reason, so it can be applied with judgment. Avoid "should", "try", "where appropriate" and "if needed": they invite different readings. Where a rule could still be read two ways, add an example.
 - Leave out what the model already knows, and leave out the story of the conversation.
-- Move anything long (API details, checklists over ~20 lines, worked examples) to `references/`, with a note on when to read it.
-- Turn steps that are identical every run (scaffolding, validation, data transforms) into scripts in `scripts/`, and make them print only what's needed. Running a script is far cheaper than reasoning through the same steps.
-- End with a **verification step** that checks the definition of done.
+- Move anything long (API details, checklists over 20 lines, worked examples) to `references/`, with a note on when to read it.
+- Turn steps that are identical every run (scaffolding, validation, data transforms) into scripts in `scripts/`, written the way the project's KB conventions say, and make them print only what's needed. Running a script is far cheaper than reasoning through the same steps.
+- Include a **verification step** that checks the definition of done, before any final report.
 - Use no secrets and no machine-specific absolute paths (use `~` or arguments instead).
 
 ## 6. Test it
@@ -81,7 +81,6 @@ Create only the folders the skill needs.
 ## 7. Record and report
 
 If the project has a knowledge base, record the new skill on its architecture page (maintain-kb Update).
-
 
 Tell the user briefly:
 - the skill's name and location, and the files created

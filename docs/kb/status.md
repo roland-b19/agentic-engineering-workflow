@@ -9,7 +9,7 @@ last_verified: 2026-11-16
 | Stage | Status |
 |---|---|
 | Memory and context (knowledge base) | done: `docs/kb/` with product and domain knowledge, maintain-kb, and the KB reminder hook |
-| Capturing repeatable work as skills | done: make-skill (first used to build maintain-kb) |
+| Capturing repeatable work as skills | done: make-skill |
 | Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). Automatic enforcement waits for the testing, review and CI stages |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | principle adopted (D-004); dedicated research not started |
@@ -25,9 +25,12 @@ last_verified: 2026-11-16
 More stages may be added as the research goes on.
 
 ## Next steps
-- Run audit-project on this repo (the stages finished so far have not been audited).
 - The user brings research for the next stage.
 - Once several stages exist, test the workflow on a throwaway project.
 
 ## Open questions
-- How to package everything as the setup skill (D-002). To be decided near the end of the project. It must also install the golden rules into the target project's `CLAUDE.md`, plus audit-project and find-or-build-tool, and run audit-project before maintain-kb init in an existing codebase.
+- How to package everything as the setup skill (D-002). To be decided near the end of the project. Until it exists, everything lives in this repo as project-level files. Known requirements:
+  - install every skill into the target project's `.claude/skills/`, so each project can adapt its copies (D-015)
+  - install the golden rules into the target project's `CLAUDE.md`
+  - in an existing codebase, run audit-project before maintain-kb init
+  - add `!.claude/` to the target's `.gitignore` when the user's global git ignore excludes `.claude/` (conventions gotcha)

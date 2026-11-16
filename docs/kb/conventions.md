@@ -13,23 +13,23 @@ last_verified: 2026-11-16
 
 ## Design principles for workflow pieces
 - **Portable:** nothing is tied to one stack or machine. Stack-specific parts are optional add-ons, because target projects are coding projects of all kinds.
-- **Auto-followed:** prefer mechanisms Claude loads by itself (D-001).
+- **Auto-followed:** build each piece from a mechanism Claude loads by itself (`CLAUDE.md`, skills, hooks, the KB index). A step the user must remember needs a reason in its decision (D-001).
 - **Token-lean:** see D-004.
 - **Flexible rules:** see D-003.
-- **Lean `CLAUDE.md`:** it holds only what Claude needs in almost every session and would get wrong without it; everything else goes to the KB, a skill or a hook (D-012).
-- **Rules can't be misread:** write each rule as a command with a test someone could check, plus a short reason. Avoid "should", "try", "where appropriate" and "if needed". Where a rule could still be read two ways, add an example. Different agents must reach the same answer from the same rule (D-017).
+- **Lean `CLAUDE.md`:** see D-012.
+- **Rules can't be misread:** follow the rule-writing standard in make-skill step 5, so different agents reach the same answer from the same rule (D-017).
 
 ## One way to do each job
 Golden rule 1 applies to this repo too. Follow these, and change one only through the user (D-017).
 - **New skill:** make-skill, into `.claude/skills/<name>/` (D-015).
-- **KB changes:** maintain-kb Update, never a free-form edit of the structure.
+- **KB changes:** follow the maintain-kb rules: Update when a task is done, Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.
 - **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder.
 - **Hooks:** wired in `.claude/settings.json`, running a script that lives in the skill it belongs to.
 - **Built tools:** `tools/<name>/`, plus `.mcp.json` for an MCP server (D-016).
-
-- **Checks (golden rule 4):** `python3 .claude/skills/maintain-kb/scripts/kb_check.py docs/kb` shows 0 errors, and `/simplify` and `/code-review` have run on the change (D-017). A warning about uncommitted covered code clears on commit.
+- **Checks (golden rule 4):** `python3 .claude/skills/maintain-kb/scripts/kb_check.py docs/kb` shows 0 errors, and `/simplify` and `/code-review` have run on the change (D-017). A covered-code warning means re-verify that page against the code and set its `last_verified` to today.
 
 Deprecated patterns: none.
 
 ## Gotchas
-- The user's global git ignore excludes `.claude/`. A repo that ships `.claude/` content needs `!.claude/` in its `.gitignore` (this repo has it). The setup skill must check for this, or the workflow files silently stay out of git.
+- The user's global git ignore excludes `.claude/`. A repo that ships `.claude/` content needs `!.claude/` in its `.gitignore` (this repo has it), or the workflow files silently stay out of git.
+- Two pairs of files are copies that nothing keeps in sync: `.claude/settings.json` and `.claude/skills/maintain-kb/assets/hook-settings.json`, and the KB section of `CLAUDE.md` and `assets/claude-md-snippet.md`. Change both in the same commit.

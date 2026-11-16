@@ -25,4 +25,8 @@ These facts constrain every design choice. Re-check them when Claude Code update
 ## Glossary
 - **KB:** the knowledge base in `docs/kb/`, the project's "second brain".
 - **Update / Init / Lint:** the three maintain-kb operations.
-- **Unrecorded work:** file edits, or 3 or more user prompts, made after the KB files last changed (by file modification time, so KB edits made by any tool count). It is what makes the KB reminder hook speak up.
+- **Unrecorded work:** file edits, or user prompts at or above the threshold in Configuration, made after the KB files last changed (by file modification time, so KB edits made by any tool count). It is what makes the KB reminder hook speak up.
+
+## Configuration
+- **KB hook prompt threshold: 3** (`PROMPTS_THRESHOLD` in `kb_hook.py`). Three or more user prompts since the KB last changed count as unrecorded work, even with no file edits. Fewer would flag quick questions; a discussion of three prompts usually holds a decision or a fact. Slash-command echoes, notifications and interrupts don't count as prompts.
+- **KB check staleness age: 60 days** (`STALE_DAYS` in `kb_check.py`). A page not verified for longer gets a warning. The default chosen when the script was built; no further reason was recorded.

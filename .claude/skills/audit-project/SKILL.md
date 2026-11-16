@@ -12,7 +12,7 @@ The goal is a codebase where every agent finds one way to do each thing and noth
 - **Initial cleanup** (the workflow is being set up in an existing codebase): audit the whole repo. The cleanup comes first, and the knowledge base is built from the clean result.
 
 ## 2. Find the problems
-For more than a few files, give the scan to Explore subagents (one per area), so file dumps stay out of this context. Ask each for findings with file paths and evidence, not file contents. Look for:
+For more than 5 files, give the scan to Explore subagents (one per area), so file dumps stay out of this context. Ask each for findings with file paths and evidence, not file contents. Look for:
 - **Dead:** unused code, files, exports, dependencies, config and feature flags, commented-out code, and TODOs for work that's done or dropped.
 - **Competing patterns:** two or more ways of doing the same job, such as data access, error handling, logging, state, API calls, tests, naming or folder layout.
 - **Deprecated leftovers:** usages of patterns marked deprecated on the KB conventions page. Check that the list of remaining usages in status is still accurate.
@@ -38,6 +38,7 @@ Change nothing until the user approves. They may approve part of the plan.
 3. Apply one group at a time, and run the checks after each.
 
 ## 6. Record
+Record through maintain-kb Update:
 - The agreed one way for each job → KB conventions page. A deprecated pattern is marked there as "don't use in new code; use X".
 - The remaining usages of a deprecated pattern → KB status page.
 - Initial cleanup: the KB doesn't exist yet. Continue with the maintain-kb init, which writes these into the new KB.
