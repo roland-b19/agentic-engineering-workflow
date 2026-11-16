@@ -11,6 +11,7 @@ Silent (no output, no tokens) when there is nothing to record. Never fails the s
 """
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime
 
@@ -72,9 +73,49 @@ def unrecorded(transcript, since):
     return edits, prompts
 
 
+def files_changed_since(cwd, since):
+    """Whether a changed or untracked file outside the KB was modified after the KB last changed. It
+    catches work the transcript shows no edit for, such as Bash writes and subagents. False without git."""
+    try:
+        top = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"],
+                             capture_output=True, timeout=4).stdout.strip()
+        status = subprocess.run(["git", "-C", cwd, "status", "--porcelain", "-z", "--untracked-files=all"],
+                                capture_output=True, timeout=4).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if not top:
+        return False
+    kb = os.path.realpath(os.path.join(cwd, KB)) + os.sep  # git prints the real path of the top folder
+    old_path_next = False
+    for entry in status.split(b"\0"):
+        # "XY path"; a rename or copy (X or Y is R or C) is followed by an entry holding the old path alone.
+        if old_path_next or not entry:
+            old_path_next = False
+            continue
+        old_path_next = b"R" in entry[:2] or b"C" in entry[:2]
+        path = os.path.join(os.fsdecode(top), os.fsdecode(entry[3:]))
+        try:
+            if not path.startswith(kb) and os.path.getmtime(path) > since:
+                return True
+        except OSError:  # deleted
+            pass
+    return False
+
+
 def has_work(transcript, cwd):
-    edits, prompts = unrecorded(transcript, kb_changed_at(cwd))
-    return edits > 0 or prompts >= PROMPTS_THRESHOLD
+    since = kb_changed_at(cwd)
+    edits, prompts = unrecorded(transcript, since)
+    return edits > 0 or prompts >= PROMPTS_THRESHOLD or files_changed_since(cwd, since)
+
+
+def read_marker(marker):
+    """The transcripts the marker lists, or [] when it is missing or unreadable."""
+    try:
+        with open(marker, encoding="utf-8") as f:
+            pending = json.load(f)
+    except (OSError, ValueError):
+        return []
+    return pending if isinstance(pending, list) else []
 
 
 def kb_exists(cwd):
@@ -131,16 +172,11 @@ def main():
     elif event == "SessionStart":
         if not marker or not os.path.isfile(marker):
             return
-        try:
-            with open(marker, encoding="utf-8") as f:
-                pending = json.load(f)
-        except (OSError, ValueError):
-            pending = []
+        pending = [p for p in read_marker(marker) if isinstance(p, str) and os.path.isfile(p)]
         try:
             os.remove(marker)  # read once, even when unreadable, so a bad marker can't repeat
         except OSError:
             pass
-        pending = [p for p in pending if isinstance(p, str) and os.path.isfile(p)] if isinstance(pending, list) else []
         if pending:
             say_context(
                 "An earlier session ended without updating the knowledge base. In your first reply, "
@@ -151,11 +187,7 @@ def main():
     elif event == "SessionEnd":
         if not marker or not has_work(transcript, cwd):
             return
-        try:
-            with open(marker, encoding="utf-8") as f:
-                pending = json.load(f)
-        except (OSError, ValueError):
-            pending = []
+        pending = read_marker(marker)
         if transcript not in pending:
             pending = (pending + [transcript])[-3:]
         with open(marker, "w", encoding="utf-8") as f:

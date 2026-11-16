@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run every automated check of this repo: its one check command (D-030).
+"""Run every automated check of this repo: its one check command.
 
 Agents run it before a change is done, and CI runs it on every pull request
 (.github/workflows/checks.yml). Every check runs, even after a failure, so one run

@@ -1,9 +1,9 @@
 # Set a project up for pull requests
 
-Run once per project (D-030), when merge-branch finds the project isn't set up. Each step that changes something on GitHub needs the user's OK first.
+Run once per project, when merge-branch finds the project isn't set up. Each step that changes something on GitHub needs the user's OK first.
 
 1. **GitHub and gh.** The repo has an `origin` remote on GitHub, and `gh auth status` succeeds. If not, the user creates the repo and runs `gh auth login` themselves; never enter their credentials.
-2. **One check command.** Find the project's command that runs all its automated checks (for example `npm run check` or `make check`). If there is none, add one in the stack's usual place that runs the tests, the linters and `python3 .claude/skills/maintain-kb/scripts/kb_check.py docs/kb`, and exits non-zero when any of them fails. Name it on the Checks line of the KB conventions page. Agents and CI both run this command, so a new check goes into it, never only into CI.
+2. **One check command.** It runs the fast checks: the linters, the type checker, the unit tests and the KB check (`python3 .claude/skills/maintain-kb/scripts/kb_check.py docs/kb`), in under a minute, and exits non-zero when any of them fails. End-to-end tests are never in it: they are a separate tier and CI job (step 3). Find the project's command that does this (for example `npm run check` or `make check`); if there is none, add one in the stack's usual place. Name it on the Checks line of the KB conventions page. Agents, the verify Stop hook and CI all run this command, so a new fast check goes into it, never only into CI.
 3. **CI workflow.** Write `.github/workflows/checks.yml` from this template. Replace the setup comment with the stack's steps (runtime, then the dependency install from the lockfile), keep the job name `checks` (step 5 requires it; an extra job's name is added to that list), the `concurrency` block (a new push cancels the branch's older run) and a Linux runner: macOS and Windows minutes count several times over against the plan's free minutes.
 
    ```yaml
@@ -48,5 +48,5 @@ Run once per project (D-030), when merge-branch finds the project isn't set up. 
    ```
 
    This requires a PR with 0 approvals (a solo user can't approve their own), a green `checks` run on a branch that is up to date with `main`, and holds for admins too, so Claude's token can't push `main`. A private repo on GitHub Free gets a 403 here, because protection there needs Pro or Team: tell the user, skip this step, and the golden rules alone hold.
-6. **Record it.** On the KB conventions page: the check command on the Checks line, and "Merge on green: off" unless the user turns it on.
+6. **Record it.** On the KB conventions page, fill in the check command on the Checks line, and keep "Merge on green: off" unless the user turns it on.
 7. **Verify.** `gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '[.required_status_checks.contexts, .enforce_admins.enabled]'` prints `[["checks"],true]`.

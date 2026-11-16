@@ -44,11 +44,6 @@ These facts constrain the PR flow (D-027 to D-030). Re-check them when GitHub ch
 - **Actions minutes** on private repos are free up to the plan's monthly allowance and need no card; Linux runners count once per minute, Windows and macOS several times over. Public repos don't use the allowance.
 - **Required status checks** are named after the job (`checks`). With `strict`, a PR can merge only when its branch contains the latest base branch.
 
-## Glossary
-- **KB:** the knowledge base in `docs/kb/`, the project's "second brain".
-- **Update / Init / Lint:** the three maintain-kb operations.
-- **Unrecorded work:** file edits, or user prompts at or above the threshold in Configuration, made after the KB files last changed (by file modification time, so KB edits made by any tool count). It is what makes the KB reminder hook speak up.
-
 ## Configuration
-- **KB hook prompt threshold: 3** (`PROMPTS_THRESHOLD` in `kb_hook.py`). Three or more user prompts since the KB last changed count as unrecorded work, even with no file edits. Fewer would flag quick questions; a discussion of three prompts usually holds a decision or a fact. Slash-command echoes, notifications and interrupts don't count as prompts.
-- **KB check staleness age: 60 days** (`STALE_DAYS` in `kb_check.py`). A page not verified for longer gets a warning. The default chosen when the script was built; no further reason was recorded.
+- **KB hook prompt threshold: 3** (`PROMPTS_THRESHOLD` in `kb_hook.py`). The hook speaks up when there is unrecorded work since the KB files last changed (by modification time): a file edit outside the KB, a changed file outside the KB in `git status`, or three or more user prompts. Fewer would flag quick questions; a discussion of three prompts usually holds a decision or a fact. Slash-command echoes, notifications and interrupts don't count as prompts.
+- **KB check staleness age: 60 days** (`STALE_DAYS` in `kb_check.py`). A page not verified for longer gets a warning.

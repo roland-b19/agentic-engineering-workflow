@@ -1,11 +1,11 @@
 # Write and test a subagent
 
-Read this at step 5 when step 1 chose a subagent. A subagent is a file `.claude/agents/<name>.md`: frontmatter, then a body that becomes the agent's system prompt. The body rules in SKILL.md step 5 apply.
+Read this at step 5 when step 1 chose a subagent. A subagent is a file `.claude/agents/<name>.md`: frontmatter, then a body that becomes the agent's system prompt. The body rules in make-skill step 5 apply.
 
 ## Where the steps live
 Every instruction has one home:
 - Only the agent runs the steps → write them in the agent's body.
-- The main session also runs them, for example as `/<name>` → write them in a skill (SKILL.md step 5). The agent is a thin wrapper with the skill's name: frontmatter with `skills: [<skill-name>]`, which loads the skill's full text into the agent when it starts, and a body that says only what to return (plus the KB pages to read, see `omitClaudeMd`). Never use a skill's `context: fork` option instead.
+- The main session also runs them, for example as `/<name>` → write them in a skill (step 5). The agent is a thin wrapper with the skill's name: frontmatter with `skills: [<skill-name>]`, which loads the skill's full text into the agent when it starts, and a body that says only what to return (plus the KB pages to read, see `omitClaudeMd`). Never use a skill's `context: fork` option instead.
 
 ## Frontmatter
 - `name` and `description`: as for a skill, with the name matching the file name and the description saying when Claude should hand work to it. Add "Use proactively" only when Claude should delegate without being asked.
@@ -20,6 +20,6 @@ Every instruction has one home:
 - State the output to return: conclusions with file paths and evidence, not file contents.
 - It can't ask the user anything. Say what to do when blocked: stop and report what is missing.
 
-## Test (with SKILL.md step 6)
+## Test (with make-skill step 6)
 - In step 6.1, the fresh reader is the agent itself, with only what the Body section above lists.
 - Run the agent once with the Agent tool on the step 6.2 example, and check that its output matches what the body asks for. The first file in a new `.claude/agents/` folder loads only in a new session; if the agent isn't listed yet, ask the user to start one and test it there.

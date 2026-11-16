@@ -14,11 +14,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-# COMMENT, DECISION and DECISION_FILES are copies of those in maintain-kb/scripts/kb_check.py, whose
-# DECISION_FILES are relative to docs/kb (tests/test_synced_copies.py). Comments hold the entry-format example.
-COMMENT = re.compile(r"<!--.*?-->", re.S)
-DECISION = re.compile(r"^## D-(\d+):", re.M)
-DECISION_FILES = ("docs/kb/decisions.md", "docs/kb/archive/decisions.md")
+# The decision parsing is kb_check's, so both scripts read decisions the same way. Its COMMENT strips
+# comments, which hold the entry-format example; its DECISION_FILES are relative to docs/kb.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "maintain-kb/scripts"))
+sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folder
+from kb_check import COMMENT, DECISION, DECISION_FILES  # noqa: E402
+
 REFERENCE = re.compile(r"\bD-\d+\b")
 
 
@@ -33,9 +34,8 @@ def decisions(rev):
     """Decision numbers in the decision files at a revision."""
     found = set()
     for path in DECISION_FILES:
-        r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True)
-        if r.returncode == 0:
-            found.update(int(n) for n in DECISION.findall(COMMENT.sub("", r.stdout)))
+        text = git("show", f"{rev}:docs/kb/{path}", ok=(0, 128))  # 128: no such file there, read as empty
+        found.update(int(n) for n in DECISION.findall(COMMENT.sub("", text)))
     return found
 
 

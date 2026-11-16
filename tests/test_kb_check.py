@@ -17,13 +17,11 @@ def page(body="Text.\n", verified=TODAY, extra=""):
 class CheckTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.kb = self.root / "docs/kb"
         self.write("INDEX.md", "# KB\n- [status](status.md)\n")
         self.write("status.md", page())
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def write(self, rel, text):
         path = self.kb / rel
@@ -51,6 +49,10 @@ class CheckTest(unittest.TestCase):
         self.write("status.md", page("See [x](nope.md).\n"))
         self.assert_finding("ERROR", "broken link -> nope.md")
 
+    def test_anchor_and_web_links_are_not_broken(self):
+        self.write("status.md", page("See [a](#x) and [b](https://example.com/nope.md).\n"))
+        self.assertEqual(self.check()[0], 0)
+
     def test_links_in_code_are_ignored(self):
         self.write("status.md", page("`[x](nope.md)`\n```\n[y](gone.md)\n```\n"))
         self.assertEqual(self.check()[0], 0)
@@ -58,6 +60,12 @@ class CheckTest(unittest.TestCase):
     def test_unreachable_page(self):
         self.write("orphan.md", page())
         self.assert_finding("ERROR", "orphan.md: not reachable from INDEX.md")
+
+    def test_page_reached_through_another_page_is_reachable(self):
+        self.write("INDEX.md", "# KB\n- [status](status.md)\n- [a](a.md)\n")
+        self.write("a.md", page("See [b](b.md).\n"))
+        self.write("b.md", page())
+        self.assertEqual(self.check()[0], 0)
 
     def test_missing_frontmatter(self):
         self.write("status.md", "# Status\n")
@@ -94,6 +102,16 @@ class CheckTest(unittest.TestCase):
         (self.root / "src").mkdir()
         (self.root / "src/app.py").write_text("x = 1\n")
         self.assert_finding("WARN", "status.md: covered code has uncommitted changes")
+
+    def test_covered_code_committed_after_last_verified(self):
+        verified = (dt.date.today() - dt.timedelta(days=10)).isoformat()
+        self.write("status.md", page(verified=verified, extra="covers: src/**\n"))
+        (self.root / "src").mkdir()
+        (self.root / "src/app.py").write_text("x = 1\n")
+        for args in (["init", "-q"], ["add", "src"],
+                     ["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "src"]):
+            subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
+        self.assert_finding("WARN", f"status.md: covered code committed on {TODAY}, after last_verified {verified}")
 
     def decisions(self, body):
         self.write("decisions.md", page(body))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stop hook: run the project's fast checks when the code changed since they last passed (D-034).
+"""Stop hook: run the project's fast checks when the code changed since they last passed.
 
 Usage in .claude/settings.json:  python3 verify_hook.py <the one check command and its arguments>
 stdin: the Stop hook JSON.
