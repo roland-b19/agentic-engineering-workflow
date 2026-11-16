@@ -20,15 +20,15 @@ from pathlib import Path
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
-# COMMENT, DECISION and DECISION_FILES are copies of those in merge-branch/scripts/renumber_decisions.py
-# (tests/test_synced_copies.py).
+# COMMENT, DECISION and DECISION_FILES (relative to the KB folder) are also used by
+# merge-branch/scripts/renumber_decisions.py.
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 DECISION = re.compile(r"^## D-(\d+):", re.M)
 DECISION_FILES = ("decisions.md", "archive/decisions.md")
 CONFLICT = re.compile(r"^(<<<<<<<|>>>>>>>) ", re.M)  # "=======" alone is also a markdown heading underline
 EXEMPT = ("log", "archive")  # history folders: no frontmatter, need not be indexed
 INDEX_MAX, PAGE_MAX = 60, 250  # caps from maintain-kb SKILL.md rule 6
-STALE_DAYS = 60  # see the KB check staleness age in docs/kb/domain.md Configuration
+STALE_DAYS = 60  # a page whose last_verified is older than this many days gets a warning
 
 
 def frontmatter(text):
@@ -81,11 +81,13 @@ def main():
 
         if CONFLICT.search(text):
             errors.append(f"ERROR {rel}: merge conflict markers left in the page")
-        for d in (f"D-{n}" for n in DECISION.findall(uncommented)) if rel in DECISION_FILES else ():
-            if d in decided:
-                errors.append(f"ERROR {rel}: decision {d} also in {decided[d]}; renumber one (merge-branch)")
-            else:
-                decided[d] = rel
+        if rel in DECISION_FILES:
+            for n in DECISION.findall(uncommented):
+                d = f"D-{n}"
+                if d in decided:
+                    errors.append(f"ERROR {rel}: decision {d} also in {decided[d]}; renumber one (merge-branch)")
+                else:
+                    decided[d] = rel
 
         prose = INLINE_CODE.sub("", FENCE.sub("", uncommented))
         targets = set()
@@ -149,7 +151,7 @@ def main():
     log_dir = kb / "log"
     for p in sorted(log_dir.glob("*.md")) if log_dir.is_dir() else []:
         if p.stem < current_month and "## Summary" not in p.read_text(encoding="utf-8"):
-            warns.append(f"WARN log/{p.name}: past month has no '## Summary'; roll it up (see references/lint.md)")
+            warns.append(f"WARN log/{p.name}: past month has no '## Summary'; roll it up (see .claude/skills/maintain-kb/references/lint.md)")
 
     for msg in errors + warns:
         print(msg)

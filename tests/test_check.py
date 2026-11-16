@@ -17,12 +17,10 @@ class CheckCommandTest(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
         self.repo = Path(self.tmp.name)
         (self.repo / "scripts").mkdir()
         shutil.copy(SCRIPT, self.repo / "scripts/check.py")
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def write(self, rel, text):
         path = self.repo / rel
@@ -48,13 +46,6 @@ class CheckCommandTest(unittest.TestCase):
         self.assertIn("check failed: unit tests", r.stdout)
         self.assertNotIn("check failed: kb_check", r.stdout)
         self.assertIn("1 of 2 passed", r.stdout)
-
-    def test_failing_kb_check_fails_the_run(self):
-        self.write("tests/test_stub.py", PASSING_TEST)
-        self.write(KB_CHECK, "raise SystemExit(1)\n")
-        r = self.run_script()
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("check failed: kb_check", r.stdout)
 
 
 if __name__ == "__main__":

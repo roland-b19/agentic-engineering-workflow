@@ -16,6 +16,7 @@ def entry(n, title):
 class RenumberTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
         self.repo = Path(self.tmp.name)
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.email", "test@example.com")
@@ -26,9 +27,6 @@ class RenumberTest(unittest.TestCase):
         self.append("docs/kb/decisions.md", entry(3, "Ours A") + entry(4, "Ours B (see D-003, D-002)"))
         self.write("docs/kb/log.md", "- Decided D-003 and D-004 (D-003–D-004).\n")
         self.commit("feature decisions")
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def git(self, *args):
         return subprocess.run(["git", *args], cwd=self.repo, check=True, capture_output=True, text=True).stdout

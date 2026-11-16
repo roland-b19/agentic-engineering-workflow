@@ -14,6 +14,7 @@ FAIL = [sys.executable, "-c", "import sys; print('boom'); sys.exit(1)"]
 class VerifyHookTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
         root = Path(self.tmp.name)
         self.repo = root / "repo"
         self.repo.mkdir()
@@ -26,9 +27,6 @@ class VerifyHookTest(unittest.TestCase):
         self.transcripts = root / "transcripts"
         self.transcripts.mkdir()
 
-    def tearDown(self):
-        self.tmp.cleanup()
-
     def git(self, *args):
         return subprocess.run(["git", *args], cwd=self.repo, check=True, capture_output=True, text=True).stdout
 
@@ -40,15 +38,13 @@ class VerifyHookTest(unittest.TestCase):
     def edit(self, name="app.py", text="x = 2\n"):
         (self.repo / name).write_text(text)
 
-    def test_no_command_is_silent(self):
-        r = self.run_hook([])
-        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
-
-    def test_outside_git_is_silent(self):
+    def test_silent_without_a_command_or_outside_git(self):
         outside = Path(self.tmp.name) / "plain"
         outside.mkdir()
-        r = self.run_hook(FAIL, cwd=outside)
-        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        for case, command, cwd in (("no command", [], None), ("outside git", FAIL, outside)):
+            with self.subTest(case):
+                r = self.run_hook(command, cwd)
+                self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
 
     def test_pass_is_silent_and_unchanged_state_skips_the_run(self):
         r = self.run_hook(PASS)

@@ -23,6 +23,7 @@ def edit(path, ts=AFTER):
 class HookTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.project = self.root / "project"
         index = self.project / "docs/kb/INDEX.md"
@@ -32,9 +33,6 @@ class HookTest(unittest.TestCase):
         self.transcripts = self.root / "transcripts"
         self.transcripts.mkdir()
         self.marker = self.transcripts / "kb-pending.json"
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def transcript(self, entries, name="t.jsonl"):
         path = self.transcripts / name
@@ -61,6 +59,22 @@ class HookTest(unittest.TestCase):
                      "<task-notification>done", "<bash-input>ls", "[Request interrupted by user]"):
             with self.subTest(text=text):  # three of a kind would reach the threshold if counted
                 self.assertEqual(self.run_hook("PreCompact", self.transcript([user(text)] * 3)), "")
+
+    def test_typed_prompts_count_but_meta_entries_do_not(self):
+        typed = {"type": "user", "timestamp": AFTER, "message": {"content": "a typed prompt"}}
+        self.assertIn("Knowledge base", self.run_hook("PreCompact", self.transcript([typed] * 3)))
+        meta = [{**typed, "isMeta": True}] * 3 + [{**typed, "isCompactSummary": True}]
+        self.assertEqual(self.run_hook("PreCompact", self.transcript(meta)), "")
+
+    def test_changed_files_in_git_are_work(self):
+        # Edits made through Bash or by subagents show no Edit in the transcript, only in git status.
+        subprocess.run(["git", "init", "-q"], cwd=self.project, check=True)
+        old = self.project / "old.py"
+        old.write_text("x = 1\n")
+        os.utime(old, (900_000_000, 900_000_000))  # 1998: before the KB changed
+        self.assertEqual(self.run_hook("PreCompact", self.transcript([])), "")  # untracked KB + old file
+        (self.project / "app.py").write_text("x = 1\n")
+        self.assertIn("Knowledge base", self.run_hook("PreCompact", self.transcript([])))
 
     def test_entries_before_kb_change_are_ignored(self):
         entries = [user(t, BEFORE) for t in "abc"] + [edit("/x/app.py", BEFORE)]
