@@ -95,7 +95,7 @@ Newest at the bottom. Superseded decisions move to `archive/decisions.md`.
 
 ## D-017: Keep the project clean with golden rules, one-way conventions and audits; automatic enforcement comes later (2026-11-16)
 - **Why:** dead code and competing patterns get copied by the next agent, so quality drifts between agents. Three layers: golden rules in `CLAUDE.md` (one way, nothing dead, done means hand-off ready); the project's one way to do each job written on the KB conventions page; and checks: `/simplify` and `/code-review` per change, the audit-project skill when a feature or roadmap stage is finished or on request. A pattern change is proposed to the user first and migrated in the same change. When the migration would touch more than 20 files, the user chooses between migrating now and tracking it: the old pattern is marked deprecated in conventions ("don't use in new code; use X") and its remaining usages are listed in status. Existing codebases are cleaned first and the KB is built from the clean result. The cleanup plan needs the user's approval, only provably unused code is removed, and untested areas get tests capturing current behaviour before they are restructured.
-- **Rejected:** automatic enforcement now (linters, dead-code tools, CI gates). It is stack-specific and belongs to the testing, review and CI stages (D-003). Building the KB before cleaning an existing codebase (the KB would document the mess as the way).
+- **Rejected:** automatic enforcement now (linters, dead-code tools, CI gates). It is stack-specific and belongs to the testing, review and CI stages (D-003); the CI stage has since added a CI gate that runs the project's one check command (D-030). Building the KB before cleaning an existing codebase (the KB would document the mess as the way).
 - **Status:** active
 
 ## D-018: The fresh-agent hand-off test is a one-time check of the workflow itself (2026-11-16)
@@ -109,7 +109,7 @@ Newest at the bottom. Superseded decisions move to `archive/decisions.md`.
 - **Status:** active
 
 ## D-020: The workflow's scripts have regression tests (2026-11-16)
-- **Why:** they make changing the workflow safe. `tests/` holds standard-library `unittest` tests for `kb_hook.py` and `kb_check.py`, plus a test that the hand-synced file pairs still match. Writing them found a bug: an unreadable session-end marker was never removed.
+- **Why:** they make changing the workflow safe. `tests/` holds standard-library `unittest` tests for the workflow's scripts, plus a test that the hand-synced copies still match. Writing them found a bug: an unreadable session-end marker was never removed.
 - **Rejected:** one-off fixtures in a scratch folder (lost after one use). pytest (an install for no gain at this size). Tests inside each skill's folder (the synced-copies test is repo-wide, and one place to run them keeps the check to one command).
 - **Status:** active
 
@@ -144,7 +144,7 @@ Newest at the bottom. Superseded decisions move to `archive/decisions.md`.
 - **Status:** active
 
 ## D-029: A session pushes its own branch and opens its PR without asking once its checks pass (2026-11-16)
-- **Why:** the PR is where the user reviews, so asking before the push adds a step without adding control. Golden rule 4 now says done means the change is in an open PR with CI green. The default branch is never pushed to, force-pushes need the user's OK, and the merge needs the user's word unless the project allows merging on green. Branch protection enforces the first two for admins too, so Claude's token can't break them.
+- **Why:** the PR is where the user reviews, so asking before the push adds a step without adding control. Golden rule 4 now says done means the change is in an open PR with CI green. The default branch is never pushed to, force-pushes need the user's OK, and the merge needs the user's word unless the project allows merging on green. Branch protection enforces the first for admins too and blocks force-pushes to the default branch, so Claude's token can't break those; force-pushes to other branches rest on the rule alone.
 - **Rejected:** pushing when the user says "open the PR" (one more step per change). Asking before every push (a fix after review means another ask).
 - **Status:** active
 
@@ -156,4 +156,9 @@ Newest at the bottom. Superseded decisions move to `archive/decisions.md`.
 ## D-031: Data tools are per project, read-only, and used only when needed (2026-11-16)
 - **Why:** MCP servers and CLIs for logs, databases, analytics and Slack can flood the context (D-004) and touch production data. find-or-build-tool already finds and installs them; it now also makes data access read-only, connects only the servers a project uses, and records usage rules on the project's conventions page: use only when needed, small results, large reads in a subagent (D-023).
 - **Rejected:** a separate skill for data tools (it would duplicate find-or-build-tool). Servers connected globally for every project (their tools cost context everywhere). Rules in `CLAUDE.md` (they matter only in projects that have data tools, D-012).
+- **Status:** active
+
+## D-032: Skills point to their own files by repo path (2026-11-16)
+- **Why:** a skill that an agent preloads with `skills:` may not know its base directory (domain), and one form for every skill keeps golden rule 1. Every skill lives in the project's `.claude/skills/` (D-015), so `.claude/skills/<name>/scripts/x.py` works in every project and worktree, and in a worktree it runs that worktree's copy.
+- **Rejected:** `<this skill's base directory>/...` (breaks in a preloaded skill). Both forms, by case (two ways to do one job).
 - **Status:** active

@@ -17,7 +17,7 @@ last_verified: 2026-11-16
 - **Token-lean:** see D-004.
 - **Flexible rules:** see D-003.
 - **Lean `CLAUDE.md`:** see D-012.
-- **Easy to change:** a change replaces a decision (superseded, never deleted), migrates every usage (golden rule 1) and passes the tests. Installed projects get it through the setup skill's update mode (D-019, D-020).
+- **Easy to change:** a change replaces a decision (superseded, never deleted), migrates every usage (golden rule 1) and passes the tests. Installed projects will get it through the setup skill's update mode (D-019, D-020).
 - **Rules can't be misread:** follow the rule-writing standard in make-skill step 5, so different agents reach the same answer from the same rule (D-017).
 
 ## One way to do each job
@@ -25,7 +25,7 @@ Golden rule 1 applies to this repo too. Follow these, and change one only throug
 - **New feature:** planned and designed in a new session, which then builds it (golden rule 6, D-022). In this repo, each new workflow stage is a new feature.
 - **New skill or subagent:** make-skill, into `.claude/skills/<name>/` or `.claude/agents/<name>.md` (D-015, D-023).
 - **KB changes:** follow the maintain-kb rules: Update right after each change that alters a fact (golden rule 5), Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.
-- **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder.
+- **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder. A skill runs its own files by repo path (`python3 .claude/skills/<name>/scripts/x.py`), never by its base directory (D-032). The one check command is the exception: it lives where setup step 2 puts it, here `scripts/check.py`.
 - **Hooks:** wired in `.claude/settings.json`, running a script that lives in the skill it belongs to.
 - **Built tools:** `tools/<name>/`, plus `.mcp.json` for an MCP server (D-016).
 - **Data tools** (MCP server or CLI for logs, databases, analytics, Slack): set up with find-or-build-tool, per project, read-only, used only when the task needs the data, with large reads in a subagent (D-031).
@@ -40,4 +40,4 @@ Deprecated patterns: none.
 ## Gotchas
 - The user's global git ignore excludes `.claude/`. A repo that ships `.claude/` content needs `!.claude/` in its `.gitignore` (this repo has it), or the workflow files silently stay out of git. It then also needs `.claude/worktrees/` ignored, or every worktree shows up as untracked files.
 - Worktrees (facts in domain): a change to skills, hooks or settings made in one takes effect only after its PR is merged and local main updated; gitignored files a project needs (such as `.env`) go in `.worktreeinclude`, and large dependency folders in `worktree.symlinkDirectories` or the project's install command runs in the new worktree. This repo needs neither.
-- Three pairs of files are copies that nothing keeps in sync: the hooks in `.claude/settings.json` and in `.claude/skills/maintain-kb/assets/hook-settings.json`, the KB section of `CLAUDE.md` and `assets/claude-md-snippet.md`, and `.github/workflows/checks.yml` and the CI template in `.claude/skills/merge-branch/references/setup-github.md` (all but the template's stack-setup placeholders). Change both in the same commit; `tests/test_synced_copies.py` fails when they differ.
+- Four sets of copies that nothing keeps in sync: the hooks in `.claude/settings.json` and in `.claude/skills/maintain-kb/assets/hook-settings.json`, the KB section of `CLAUDE.md` and `assets/claude-md-snippet.md`, `.github/workflows/checks.yml` and the CI template in `.claude/skills/merge-branch/references/setup-github.md` (all but the template's stack-setup placeholders), and the decision-parsing constants (`COMMENT`, `DECISION`, `DECISION_FILES`) in `kb_check.py` and `renumber_decisions.py`. Change both in the same commit; `tests/test_synced_copies.py` fails when they differ.
