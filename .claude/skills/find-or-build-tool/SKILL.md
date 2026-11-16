@@ -1,6 +1,6 @@
 ---
 name: find-or-build-tool
-description: Finds an existing tool (MCP server, CLI, plugin or skill) or proposes building one when a task can't be done with the current tools, access or skills. Use whenever you are blocked by a missing capability ("I can't access/control/read X"), or when the user asks to find, add or build a tool, integration or MCP server.
+description: Finds an existing tool (MCP server, CLI, plugin or skill) or proposes building one when a task can't be done with the current tools or access. Use when you are blocked by a missing capability ("I can't access X"), or when the user asks to find or build a tool or MCP server.
 ---
 
 # Find or build a tool
@@ -38,7 +38,7 @@ Being blocked is never the end of a task. Find a tool that closes the gap, or pr
 
 7. **Verify** by finishing the original task with the new tool. If it fails, fix it or go back to step 5.
 
-8. **Record it in the knowledge base** (maintain-kb Update): the choice and the rejected options as a decision, and where the tool lives and how it's used on the architecture page. On the conventions page, record the one way to use it. For a data tool, that includes these rules, which keep the context small:
+8. **Record it** through maintain-kb Update, including the one way to use it on the conventions page. For a data tool, that includes these rules, which keep the context small:
    - use it only when the task needs that data
    - ask for small results: filters, time windows, `LIMIT`, only the fields needed
    - send a read that could return a lot to a subagent that returns only the conclusion
