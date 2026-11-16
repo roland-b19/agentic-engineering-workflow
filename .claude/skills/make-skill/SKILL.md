@@ -15,7 +15,7 @@ Not every repeated thing is a skill. Pick the cheapest mechanism that works and 
 | What it is | Where it goes |
 |---|---|
 | A one-line rule Claude needs in almost every session and would get wrong without it ("always use pnpm") | `CLAUDE.md`. It loads every session, so add nothing that a skill, a hook or the knowledge base can hold instead. |
-| A fact, convention or preference needed only for some tasks | The knowledge base page that owns it, if one exists |
+| A fact, convention or preference needed only for some tasks | The knowledge base page that owns it, via maintain-kb Update (or `CLAUDE.md` if the project has no knowledge base) |
 | "Every time X happens, do Y", done the same way each time | A hook in `.claude/settings.json`. It runs without the model and costs no tokens. |
 | A multi-step procedure, judgment calls, or domain rules used repeatedly | A skill (continue below) |
 | A change to something an existing skill already covers | Update that skill rather than creating a new one |
@@ -38,17 +38,13 @@ Separate the **instance-specific** details (this file name, this value) from the
 
 If something can't be inferred, ask with AskUserQuestion: at most 4 questions, only ones whose answer changes the skill. Typical gaps:
 - Which parts vary from one use to the next?
-- Project skill or personal skill (all projects)?
 - Anything to always or never do that didn't come up this time?
 
 If everything is clear, skip this step.
 
 ## 4. Choose the location
 
-- Specific to this project → `<repo>/.claude/skills/<name>/`
-- Useful in any project → `~/.claude/skills/<name>/`
-
-Default to the project. Say which one you chose.
+Put the skill in `<repo>/.claude/skills/<name>/`. Skills live in each project, not in `~/.claude/skills/`, because each project may need its own small changes. If the skill would help other projects too, say so, so the user can copy it there.
 
 ## 5. Write the skill
 
@@ -68,7 +64,7 @@ Create only the folders the skill needs.
 
 **Body** (it costs tokens every time the skill runs)
 - Numbered, imperative steps. Aim for under ~150 lines.
-- Give a short reason for each rule that isn't obvious, so it can be applied with judgment.
+- Write each rule as a command with a test someone could check, plus a short reason, so it can be applied with judgment. Avoid "should", "try", "where appropriate" and "if needed": they invite different readings. Where a rule could still be read two ways, add an example.
 - Leave out what the model already knows, and leave out the story of the conversation.
 - Move anything long (API details, checklists over ~20 lines, worked examples) to `references/`, with a note on when to read it.
 - Turn steps that are identical every run (scaffolding, validation, data transforms) into scripts in `scripts/`, and make them print only what's needed. Running a script is far cheaper than reasoning through the same steps.
@@ -82,7 +78,10 @@ Create only the folders the skill needs.
 3. Check the description: would it fire on the user's phrasing, and stay quiet for unrelated requests?
 4. If scripts were written, run them once.
 
-## 7. Report
+## 7. Record and report
+
+If the project has a knowledge base, record the new skill on its architecture page (maintain-kb Update).
+
 
 Tell the user briefly:
 - the skill's name and location, and the files created

@@ -15,7 +15,7 @@ Pick the operation:
 ## Rules (for every operation)
 
 1. **Store the why, not the what.** Record decisions, rejected alternatives, intent, gotchas, current state and open threads. Don't copy what code or git already shows (file lists, signatures, diffs): it costs tokens and goes stale.
-2. **One home per fact.** Each fact lives on exactly one page, and other pages link to it. This prevents contradictions.
+2. **One home per fact.** Each fact lives on exactly one page, and other pages link to it. This prevents contradictions. The KB is the only home for project facts. Personal notes go in `CLAUDE.local.md` or `~/.claude/CLAUDE.md`, and secrets go nowhere in either.
 3. **State pages describe the present.** Rewrite the affected section of architecture, status and conventions pages so it matches reality. History goes only in `log/` and `decisions.md`.
 4. **Never delete knowledge.** A superseded decision gets `Status: superseded by D-NNN (date)` and moves to `archive/decisions.md`. Content removed from a page moves to `archive/<page>.md` under a dated heading.
 5. **Code wins.** If the KB contradicts the code, the KB is wrong. Fix it whenever you notice, not only during updates.
@@ -55,7 +55,8 @@ last_verified: YYYY-MM-DD
    - product, spec, domain rule, term, or a config value and its reason → `domain.md`
    - decision → a new `D-NNN` entry in `decisions.md` (if it replaces an older decision, apply rule 4)
    - how the system works → the relevant section of `architecture.md` or a topic page
-   - pattern, gotcha or preference → `conventions.md`
+   - the project's one way to do a job, a deprecated pattern, a gotcha or a preference → `conventions.md`
+   - remaining usages of a deprecated pattern → `status.md`
    - progress, next steps, open questions → `status.md` (rewritten to the current picture)
    - a topic big enough for its own page → a new page from `assets/page.md`, plus an INDEX entry
 3. **Apply** with targeted edits. Set `last_verified` to today on each page you changed or checked against the code.

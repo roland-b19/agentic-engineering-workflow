@@ -3,7 +3,7 @@
 A portable, project-agnostic agentic engineering workflow for Claude Code: rules, skills, hooks and a knowledge base that Claude follows automatically, end to end, in any coding project. The user builds it up from articles and from studying experienced engineers.
 
 ## Current state
-Foundation phase. Built so far: `/make-skill`, and this knowledge base with `/maintain-kb` and its reminder hook. Next: define the remaining workflow stages one at a time. Details: [status](status.md).
+Foundation phase. Built so far: golden rules in `CLAUDE.md`, `/make-skill`, `/find-or-build-tool`, `/audit-project`, and this knowledge base with `/maintain-kb` and its reminder hook. Next: run audit-project on this repo, then define the remaining workflow stages one at a time. Details: [status](status.md).
 
 ## Pages
 - [domain](domain.md) — what the workflow is and for whom, plus the Claude Code behaviour every design depends on

@@ -77,3 +77,28 @@ Newest at the bottom. Superseded decisions move to `archive/decisions.md`.
 ## D-013: The project is a private GitHub repo (2026-11-16)
 - **Why:** history and review for every workflow change, and git is what lets the KB check flag stale pages through `covers`.
 - **Status:** active
+
+## D-014: One KB, in the repo; no local-only section (2026-11-16)
+- **Why:** a second home for project facts breaks the one-home rule. Facts drift between the two, and the local half is missing on other machines, in cloud sessions and in CI. Personal notes already have built-in homes: `CLAUDE.local.md` (one project, gitignored) and `~/.claude/CLAUDE.md` (all projects). Secrets never go in either; they belong in env files or a secrets manager.
+- **Rejected:** a gitignored `docs/kb/local/` section (drift, guessing where a fact goes). A KB outside the repo (not versioned with the code, so `covers` checks break, and other clones don't get it). A separate KB repo, unless knowledge is shared across many repos.
+- **Status:** active
+
+## D-015: Skills live in each project's `.claude/skills/`, not in `~/.claude/skills/` (2026-11-16)
+- **Why:** a skill often needs small changes to fit a project, and a project copy can change without affecting other projects. The setup skill (D-002) will put the copies in place.
+- **Rejected:** personal skills in `~/.claude/skills/`, or linking them to this repo (one project's tweak would change every project).
+- **Status:** active
+
+## D-016: Missing capabilities go through a golden rule plus the find-or-build-tool skill (2026-11-16)
+- **Why:** being blocked must never end a task. Golden rule 3 makes Claude reach for the skill, and the skill makes every search, vetting and build follow the same steps and limits. Limits: search freely, install or build only after the user's yes. Free only, with no risk of a bill; paid options only when the user asks for them in that project. Accounts are allowed with the user's approval, and the user always enters passwords, keys and codes. Official vendor tools may be recommended freely. Community tools need a source review (for large tools, at least install scripts, access, data destinations and credential handling, reporting what was and wasn't read) plus approval. Built tools live in the project: a script inside a skill, a CLI in `tools/<name>/`, or an MCP server in `tools/<name>/` registered in `.mcp.json`. No separate repos for now; they can be reused in other projects later.
+- **Rejected:** a rule only (each agent would search and vet differently). A Stop hook that catches "I can't" (brittle text matching, and it costs something every turn).
+- **Status:** active
+
+## D-017: Keep the project clean with golden rules, one-way conventions and audits; automatic enforcement comes later (2026-11-16)
+- **Why:** dead code and competing patterns get copied by the next agent, so quality drifts between agents. Three layers: golden rules in `CLAUDE.md` (one way, nothing dead, done means hand-off ready); the project's one way to do each job written on the KB conventions page; and checks: `/simplify` and `/code-review` per change, the audit-project skill when a feature or roadmap stage is finished or on request. A pattern change is proposed to the user first and migrated in the same change. When that change would be too big to review, the migration is tracked instead: the old pattern is marked deprecated in conventions ("don't use in new code; use X") and its remaining usages are listed in status. Existing codebases are cleaned first and the KB is built from the clean result. The cleanup plan needs the user's approval, only provably unused code is removed, and untested areas get tests capturing current behaviour before they are restructured.
+- **Rejected:** automatic enforcement now (linters, dead-code tools, CI gates). It is stack-specific and belongs to the testing, review and CI stages (D-003). Building the KB before cleaning an existing codebase (the KB would document the mess as the way).
+- **Status:** active
+
+## D-018: The fresh-agent hand-off test is a one-time check of the workflow itself (2026-11-16)
+- **Why:** it proves that a new agent with no chat history can continue from the repo alone and answer the hard cases the same way. Running it once in this project validates the design; repeating it would cost tokens for no new information.
+- **Rejected:** shipping it as a skill or rerunning it at milestones (the audit and golden rule 4 already cover ongoing hand-off readiness).
+- **Status:** active

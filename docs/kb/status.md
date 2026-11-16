@@ -10,6 +10,8 @@ last_verified: 2026-11-16
 |---|---|
 | Memory and context (knowledge base) | done: `docs/kb/` with product and domain knowledge, maintain-kb, and the KB reminder hook |
 | Capturing repeatable work as skills | done: make-skill (first used to build maintain-kb) |
+| Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). Automatic enforcement waits for the testing, review and CI stages |
+| Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | principle adopted (D-004); dedicated research not started |
 | Requirements and spec | not started |
 | Planning | not started |
@@ -23,11 +25,9 @@ last_verified: 2026-11-16
 More stages may be added as the research goes on.
 
 ## Next steps
+- Run audit-project on this repo (the stages finished so far have not been audited).
 - The user brings research for the next stage.
+- Once several stages exist, test the workflow on a throwaway project.
 
 ## Open questions
-- How to test the workflow itself, for example on a throwaway project.
-- Where skills should live for cross-project use before the setup skill exists (project folder or `~/.claude/skills/`).
-- How to package everything as the setup skill (D-002).
-- Whether to add a gitignored, local-only KB section for personal notes. Recommended against for project facts (answered 2026-11-16); waiting on the user.
-- The KB reminder hook has only been pipe-tested. Confirm it fires in a real session after a compaction and after a session end.
+- How to package everything as the setup skill (D-002). To be decided near the end of the project. It must also install the golden rules into the target project's `CLAUDE.md`, plus audit-project and find-or-build-tool, and run audit-project before maintain-kb init in an existing codebase.

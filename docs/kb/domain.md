@@ -25,4 +25,4 @@ These facts constrain every design choice. Re-check them when Claude Code update
 ## Glossary
 - **KB:** the knowledge base in `docs/kb/`, the project's "second brain".
 - **Update / Init / Lint:** the three maintain-kb operations.
-- **Unrecorded work:** file edits, or 3 or more user prompts, made after the last KB edit. It is what makes the KB reminder hook speak up.
+- **Unrecorded work:** file edits, or 3 or more user prompts, made after the KB files last changed (by file modification time, so KB edits made by any tool count). It is what makes the KB reminder hook speak up.

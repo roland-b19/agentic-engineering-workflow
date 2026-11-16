@@ -2,7 +2,7 @@
 """Knowledge-base reminder hook. One script for four hook events (stdin: hook JSON).
 
 PreCompact      -> stdout becomes extra compaction instructions: keep KB-worthy facts in the summary.
-SessionStart    -> source "compact": if work since the last KB edit isn't recorded, tell Claude to run Update.
+SessionStart    -> source "compact": if work since the KB last changed isn't recorded, tell Claude to run Update.
                    other sources: if an earlier session ended with unrecorded work, tell Claude to offer Update.
 SessionEnd      -> if this session has unrecorded work, leave a marker for the next session.
 
@@ -10,28 +10,35 @@ Silent (no output, no tokens) when there is nothing to record. Never fails the s
 """
 import json
 import os
-import re
 import sys
+from datetime import datetime
 
 KB = "docs/kb/"
 EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
-WRITE_TO_KB = re.compile(r"(>>?|\btee\b|\bsed -i\b[^|;&]*|\bmv\b[^|;&]*|\bcp\b[^|;&]*)\s*\S*" + re.escape(KB))
-PROMPTS_THRESHOLD = 3  # user prompts after the last KB edit that count as unrecorded work
+PROMPTS_THRESHOLD = 3  # user prompts after the last KB change that count as unrecorded work
 
 
-def touches_kb(name, inp):
-    if name in EDIT_TOOLS:
-        path = inp.get("file_path") or inp.get("notebook_path") or ""
-        return KB in path, True
-    if name == "Bash":
-        cmd = inp.get("command", "")
-        # a write whose target is in the KB: "> docs/kb/x", "tee docs/kb/x", "sed -i ... docs/kb/x"
-        return bool(WRITE_TO_KB.search(cmd)), False
-    return False, False
+def kb_changed_at(cwd):
+    """Newest modification time of any KB file. It catches KB edits made by any tool or script."""
+    latest = 0.0
+    for root, _, files in os.walk(os.path.join(cwd, KB)):
+        for name in files:
+            try:
+                latest = max(latest, os.path.getmtime(os.path.join(root, name)))
+            except OSError:
+                pass
+    return latest
 
 
-def unrecorded(transcript):
-    """Return (edits, prompts) made after the last KB edit in the transcript."""
+def entry_time(d):
+    try:
+        return datetime.fromisoformat(d["timestamp"].replace("Z", "+00:00")).timestamp()
+    except (KeyError, ValueError, AttributeError):
+        return None
+
+
+def unrecorded(transcript, since):
+    """Return (edits, prompts) in the transcript that happened after the KB last changed."""
     edits = prompts = 0
     try:
         f = open(transcript, encoding="utf-8")
@@ -43,8 +50,10 @@ def unrecorded(transcript):
                 d = json.loads(line)
             except ValueError:
                 continue
-            msg = d.get("message") or {}
-            content = msg.get("content")
+            t = entry_time(d)
+            if t is None or t <= since:
+                continue
+            content = (d.get("message") or {}).get("content")
             if d.get("type") == "user" and not d.get("isMeta") and not d.get("isCompactSummary"):
                 if isinstance(content, str) or (
                     isinstance(content, list)
@@ -53,18 +62,15 @@ def unrecorded(transcript):
                     prompts += 1
             elif d.get("type") == "assistant" and isinstance(content, list):
                 for c in content:
-                    if not isinstance(c, dict) or c.get("type") != "tool_use":
-                        continue
-                    kb, is_edit = touches_kb(c.get("name", ""), c.get("input") or {})
-                    if kb:
-                        edits = prompts = 0
-                    elif is_edit:
-                        edits += 1
+                    if isinstance(c, dict) and c.get("type") == "tool_use" and c.get("name") in EDIT_TOOLS:
+                        inp = c.get("input") or {}
+                        if KB not in (inp.get("file_path") or inp.get("notebook_path") or ""):
+                            edits += 1
     return edits, prompts
 
 
-def has_work(transcript):
-    edits, prompts = unrecorded(transcript)
+def has_work(transcript, cwd):
+    edits, prompts = unrecorded(transcript, kb_changed_at(cwd))
     return edits > 0 or prompts >= PROMPTS_THRESHOLD
 
 
@@ -94,7 +100,7 @@ def main():
               "question not yet written to docs/kb.")
 
     elif event == "SessionStart" and data.get("source") == "compact":
-        if has_work(transcript):
+        if has_work(transcript, cwd):
             say_context(
                 "Context was just compacted. Before continuing, run the maintain-kb Update for the "
                 "work since the last KB update, using the summary. For details the summary lost, "
@@ -118,7 +124,7 @@ def main():
             )
 
     elif event == "SessionEnd":
-        if not marker or not has_work(transcript):
+        if not marker or not has_work(transcript, cwd):
             return
         try:
             with open(marker, encoding="utf-8") as f:
