@@ -12,6 +12,7 @@ Being blocked is never the end of a task. Find a tool that closes the gap, or pr
 - **Free only.** Recommend only options with no risk of a bill: no card on file, and no usage that can turn into charges. Leave paid and card-required options out unless the user asked for paid options in this project. If only a paid option would work, say so in one line and ask whether to show it.
 - **Accounts:** you may propose a tool that needs an account. The user approves each account and always enters passwords, keys and verification codes themselves.
 - **Official vendor tools** (published by the company behind the service) may be recommended freely. **Community tools** need a source review (step 3) and the user's approval.
+- **Data access is read-only.** For databases, logs, analytics and chat tools, use a read-only user or token, on a copy or replica of production data when one exists. Write access needs the user's yes for that tool.
 
 ## Steps
 
@@ -33,8 +34,11 @@ Being blocked is never the end of a task. Find a tool that closes the gap, or pr
 
 5. **Present 2–3 options** (existing or to build). For each, give what it does, its source (official, community and what you reviewed, or to be built), the access and accounts it needs, and its tradeoffs. Then give your recommendation. Wait for the user's choice.
 
-6. **Install or build the chosen option.** Keep its config in the project (`.mcp.json`, `tools/`), not in user-level settings, so a fresh agent has it too. Never put secrets in the repo: read them from environment variables, and tell the user which variables to set.
+6. **Install or build the chosen option.** Keep its config in the project (`.mcp.json`, `tools/`), not in user-level settings, so a fresh agent has it too. Connect only the MCP servers this project uses, because each one adds its tools to the context. Never put secrets in the repo: read them from environment variables, and tell the user which variables to set.
 
 7. **Verify** by finishing the original task with the new tool. If it fails, fix it or go back to step 5.
 
-8. **Record it in the knowledge base** (maintain-kb Update): the choice and the rejected options as a decision, and where the tool lives and how it's used on the architecture page.
+8. **Record it in the knowledge base** (maintain-kb Update): the choice and the rejected options as a decision, and where the tool lives and how it's used on the architecture page. On the conventions page, record the one way to use it. For a data tool, that includes these rules, which keep the context small:
+   - use it only when the task needs that data
+   - ask for small results: filters, time windows, `LIMIT`, only the fields needed
+   - send a read that could return a lot to a subagent that returns only the conclusion
