@@ -26,7 +26,7 @@ More stages may be added as the research goes on.
 
 ## Next steps
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6) and takes the research in with change-decision (D-040).
-- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app.
+- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)?
 
 ## Open questions
 - How to run long unattended tasks (overnight) without stopping for permissions or input. The user hasn't decided yet.
@@ -38,4 +38,5 @@ More stages may be added as the research goes on.
   - apply the conventions gotchas: `!.claude/` and `.claude/worktrees/` in `.gitignore` when needed, `.worktreeinclude` and `worktree.symlinkDirectories` for what worktrees need
   - add `docs/kb/log/*.md merge=union` to the target's `.gitattributes` (D-026)
   - set the target up for PRs with merge-branch's `references/setup-github.md`: its one check command, the CI workflow, and default-branch protection with the user's OK (D-027, D-030)
+  - for each language the target project uses, install the official `<lang>-lsp` plugin and its language server binary, and enable it in the project's `.claude/settings.json` `enabledPlugins`; each machine also runs `claude plugin install <plugin>@claude-plugins-official --scope project` (D-041)
   - copy the workflow from git (a clone or `git archive`), not from a working folder, so local files such as `__pycache__` stay out
