@@ -3,7 +3,7 @@
 A portable, project-agnostic agentic engineering workflow for Claude Code: rules, skills, hooks and a knowledge base that Claude follows automatically, end to end, in any coding project.
 
 ## Current state
-Foundation phase. Done: the knowledge base, make-skill, find-or-build-tool, audit-project (last run: the lean audit), CI and PRs with merge-branch, and testing with verify. Started: planning, parallel sessions. Next: research for the next stage, in a new session (golden rule 6). Details: [status](status.md).
+Foundation phase. Done: the knowledge base, make-skill, find-or-build-tool, audit-project (last run: the lean audit), CI and PRs with merge-branch, testing with verify, and change-decision for changing the workflow. Started: planning, parallel sessions. Next: research for the next stage, in a new session (golden rule 6). Details: [status](status.md).
 
 ## Pages
 - [domain](domain.md) — what the workflow is and for whom, plus the Claude Code behaviour every design depends on

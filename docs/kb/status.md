@@ -25,8 +25,7 @@ last_verified: 2026-11-16
 More stages may be added as the research goes on.
 
 ## Next steps
-- The user brings research for the next stage. Each stage starts in a new session (golden rule 6).
-- Capture the loop for changing the workflow (research in, compare with the decisions, supersede, migrate every usage, audit) as a skill with make-skill, in a new session.
+- The user brings research for the next stage. Each stage starts in a new session (golden rule 6) and takes the research in with change-decision (D-040).
 - Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app.
 
 ## Open questions
