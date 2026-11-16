@@ -10,13 +10,13 @@ last_verified: 2026-11-16
 |---|---|
 | Memory and context (knowledge base) | done: `docs/kb/` with product and domain knowledge, maintain-kb, and the KB reminder hook |
 | Capturing repeatable work as skills and subagents | done: make-skill (D-008, D-023) |
-| Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). Automatic enforcement waits for the testing, review and CI stages |
+| Clean project and hand-off readiness | done: golden rules in `CLAUDE.md`, one-way conventions, audit-project (D-017). The fast checks are enforced by the verify Stop hook (D-028); other automatic enforcement waits for the review and CI stages |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | principle adopted (D-004); dedicated research not started |
 | Requirements and spec | not started |
 | Planning | started: features are planned and designed in a new session that then builds them (D-022). How the planning itself is done is not designed yet |
 | Implementation | not started |
-| Testing and verification | not started |
+| Testing and verification | done for now: the verify skill (tiers, test-writing rules, looks at the app only on request, default tools and setup for web, mobile, API and CLI) and the Stop hook for the fast checks, used in this repo (D-027–D-030). The per-stack setup pages are not yet tried on a real project. Wiring the tier commands into CI belongs to the PRs and CI stage |
 | Code review | not started |
 | CI and PRs | not started |
 | Deploy | not started |
@@ -28,7 +28,7 @@ More stages may be added as the research goes on.
 - Use merge-branch on the first real parallel session, and fix what it gets wrong.
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6).
 - After the next stage, capture the loop for changing the workflow (research in, compare with the decisions, supersede, migrate every usage, audit) as a skill with make-skill.
-- Once several stages exist, test the workflow on a throwaway project.
+- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app.
 
 ## Open questions
 - How to optimize token usage to the maximum, across every piece of the workflow (the token and usage optimization stage; D-004 is the principle so far). The user will come back to it.
