@@ -14,12 +14,13 @@ last_verified: 2026-11-16
 - **Portable:** nothing is tied to one stack or machine. Stack-specific parts are optional add-ons, because target projects are coding projects of all kinds.
 - **Auto-followed:** build each piece from a mechanism Claude loads by itself (`CLAUDE.md`, skills, hooks, the KB index). A step the user must remember needs a reason in its decision (D-001).
 - **Token-lean, flexible rules, lean `CLAUDE.md`:** D-004, D-003, D-012.
-- **Easy to change:** a change replaces a decision (superseded, never deleted), migrates every usage (golden rule 1) and passes the tests. Installed projects will get it through the setup skill's update mode (D-019, D-020).
+- **Easy to change:** a change goes through the change-decision skill: it replaces a decision (superseded, never deleted), migrates every usage (golden rule 1) and passes the tests. Installed projects will get it through the setup skill's update mode (D-019, D-020).
 - **Rules can't be misread:** follow make-skill's rule-writing standard (Write the skill), so different agents reach the same answer from the same rule (D-017).
 
 ## One way to do each job
 Golden rule 1 applies to this repo too. Follow these, and change one only through the user (D-017).
 - **New feature:** planned and designed in a new session, which then builds it (golden rule 6, D-022). In this repo, each new workflow stage is a new feature.
+- **Changing a decision or pattern:** the change-decision skill, from the research or idea to the PR (D-040).
 - **New skill or subagent:** make-skill, into `.claude/skills/<name>/` or `.claude/agents/<name>.md` (D-015, D-023).
 - **KB changes:** follow the maintain-kb rules: Update right after each change that alters a fact (golden rule 5), Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.
 - **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder. Skills point to their own files by repo path (D-032) and name no project decisions (D-037). The one check command is the exception: it lives where merge-branch's `references/setup-github.md` puts it, here `scripts/check.py`.
