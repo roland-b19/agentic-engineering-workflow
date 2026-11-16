@@ -40,6 +40,8 @@ class SyncedCopiesTest(unittest.TestCase):
                     for name in ("COMMENT", "DECISION", "DECISION_FILES") if line.startswith(name + " = ")}
         kb_check = constants("maintain-kb/scripts/kb_check.py")
         renumber = constants("merge-branch/scripts/renumber_decisions.py")
+        self.assertEqual(len(kb_check), 3, f"kb_check.py defines only {sorted(kb_check)}")
+        self.assertEqual(len(renumber), 3, f"renumber_decisions.py defines only {sorted(renumber)}")
         for name in ("COMMENT", "DECISION"):
             self.assertEqual(kb_check[name], renumber[name], name)
         kb_files = ["docs/kb/" + f for f in ast.literal_eval(kb_check["DECISION_FILES"])]
