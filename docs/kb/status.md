@@ -18,14 +18,13 @@ last_verified: 2026-11-16
 | Implementation | not started |
 | Testing and verification | not started |
 | Code review | not started |
-| CI and PRs | built, not yet protected: every change goes through a GitHub PR with CI (D-027 to D-030): merge-branch parts A and B, `scripts/check.py`, `.github/workflows/checks.yml`, and the setup steps in merge-branch's `references/setup-github.md` |
+| CI and PRs | done: every change goes through a GitHub PR with CI (D-027 to D-030): merge-branch parts A and B, `scripts/check.py`, `.github/workflows/checks.yml`, and the setup steps in merge-branch's `references/setup-github.md`. `main` here is protected: merging needs a PR with a green `checks` run, for admins too |
 | Deploy | not started |
 | Parallel agents and sessions | started: parallel writing sessions and subagents in git worktrees, each branch reaching main through its PR with merge-branch (D-026, D-027, D-028). Not yet used for real; other parts of the stage (how to split work across agents, orchestration) not designed yet |
 
 More stages may be added as the research goes on.
 
 ## Next steps
-- Protect `main` on this repo with the user's OK (merge-branch `references/setup-github.md` steps 5 and 7) once the first PR's CI is green; then mark the CI and PRs stage done here and in architecture.
 - Use the PR flow of merge-branch on the next real changes, and fix what it gets wrong.
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6).
 - After the next stage, capture the loop for changing the workflow (research in, compare with the decisions, supersede, migrate every usage, audit) as a skill with make-skill.
