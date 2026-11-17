@@ -20,7 +20,7 @@ For more than 5 files, give the scan to Explore subagents (one per area), so fil
 - **Convention drift:** code that doesn't follow the KB conventions page.
 - **KB drift** (milestone audit only; an initial cleanup has no KB yet): run the maintain-kb check script and include its errors and warnings.
 
-Use the project's own linters, type checker and dead-code tools when it has them (for example knip, vulture or staticcheck). Installing new ones follows the find-or-build-tool limits.
+Use the project's own linters and type checker. In a milestone audit, also run its dead-code tool if it has one: `.claude/skills/audit-project/references/dead-code.md` names one free tool per stack, how to run it and its usual false positives. A dead-code tool is optional, runs only here and never in the check command, and its hits are suspects for step 3, not proof.
 
 ## 3. Prove unused
 Before calling anything dead, search for every kind of reference, not only imports: string-based lookups, reflection and dependency injection, config files, routes, templates, build and CI scripts, and public APIs that outside callers use. Anything you can't prove unused goes on an **ask** list instead of the remove list.

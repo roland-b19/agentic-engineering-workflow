@@ -6,3 +6,5 @@ __pycache__/
 .claude/worktrees/
 .claude/settings.local.json
 CLAUDE.local.md
+# The PR body review-change writes for merge-branch (one per worktree).
+.pr-body.md

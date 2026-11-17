@@ -11,7 +11,8 @@ changes. Other work is:
 Routine KB files, which merge-branch resolves at every merge, are listed apart.
 Read-only and offline: run `git fetch origin` first for an up-to-date target. Always exits 0.
 The guard hook imports this module: status_entries() for its Bash check, other_work() to warn on
-the first edit of a shared file.
+the first edit of a shared file. review-change's risk_tier.py imports resolve() and changed(), so the
+tier and this report read a change the same way.
 """
 import os
 import subprocess
@@ -19,7 +20,11 @@ import sys
 
 # Every change touches these; merge-branch's "Bring the branch up to date" (SKILL.md step 3.3) resolves
 # them at each merge. Keep the two lists the same.
-ROUTINE = ("docs/kb/decisions.md", "docs/kb/status.md", "docs/kb/INDEX.md", "docs/kb/log/")
+ROUTINE = ("docs/kb/decisions/", "docs/kb/status.md", "docs/kb/INDEX.md", "docs/kb/log/")
+
+
+class NoTarget(Exception):
+    pass
 
 
 def git(cwd, *args):
@@ -55,8 +60,24 @@ def uncommitted(cwd):
 
 
 def committed(cwd, target, head="HEAD"):
-    """Files changed by head's commits since its merge-base with the target."""
-    return set((git(cwd, "diff", "--name-only", f"{target}...{head}") or "").split("\n")) - {""}
+    """Files changed by head's commits since its merge-base with the target, both paths of a rename included."""
+    return set((git(cwd, "diff", "--name-only", "--no-renames", f"{target}...{head}") or "").split("\n")) - {""}
+
+
+def changed(root, target):
+    """This branch's files: its commits since the merge-base with the target, plus uncommitted changes."""
+    return committed(root, target) | uncommitted(root)
+
+
+def resolve(cwd, target=None):
+    """(work tree root, target ref) for cwd; raises NoTarget when either is missing."""
+    root = (git(cwd, "rev-parse", "--show-toplevel") or "").strip()
+    if not root:
+        raise NoTarget("not in a git work tree")
+    target = target or default_target(root)
+    if not target or git(root, "rev-parse", "--verify", "--quiet", target) is None:
+        raise NoTarget(f"no target branch found ({target or 'origin/HEAD is not set'})")
+    return root, target
 
 
 def worktrees(cwd):
@@ -87,7 +108,7 @@ def other_work(root, target):
 
 
 def report(root, target):
-    mine = committed(root, target) | uncommitted(root)
+    mine = changed(root, target)
     shared, routine = [], {}
     for name, label, files in other_work(root, target):
         both = sorted(mine & files)
@@ -105,13 +126,10 @@ def report(root, target):
 
 
 def main(argv):
-    root = (git(os.getcwd(), "rev-parse", "--show-toplevel") or "").strip()
-    if not root:
-        print("overlap: not in a git work tree")
-        return 0
-    target = argv[0] if argv else default_target(root)
-    if not target or git(root, "rev-parse", "--verify", "--quiet", target) is None:
-        print(f"overlap: no target branch found ({target or 'origin/HEAD is not set'})")
+    try:
+        root, target = resolve(os.getcwd(), argv[0] if argv else None)
+    except NoTarget as e:
+        print(f"overlap: {e}")
         return 0
     print(report(root, target))
     return 0

@@ -14,7 +14,7 @@ Every change to how the project works takes the same path, so that nothing ends 
 3. Check each claim that a decision would rest on against a primary source: the tool's current official docs, its source code, or a measurement you run. Mark each claim **verified**, **contradicted** or **unverified**, because articles go stale and the decision outlives them.
 
 ## 2. Compare with the decisions
-Read `docs/kb/decisions.md`, the KB conventions page, and the KB pages that the index points to for the claims' areas. Give each claim exactly one verdict:
+Read the decision pages in `docs/kb/decisions/` for the claims' areas, the KB conventions page, and the KB pages that the index points to for the claims' areas. Give each claim exactly one verdict:
 - **Covered:** an active decision already says this. Name the decision. Nothing changes.
 - **Conflicts:** it contradicts or changes an active decision. Name the decision.
 - **New:** no decision covers it.

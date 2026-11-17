@@ -9,7 +9,7 @@ last_verified: 2026-11-17
 A portable agentic engineering workflow for Claude Code: rules, skills, hooks and a knowledge base that Claude follows by itself, end to end, in any coding project (D-001). It will ship as a setup skill that installs and adapts it to a project's stack (D-002).
 - **User:** a solo developer who builds the workflow from articles and from studying experienced engineers, and then uses it in their own projects.
 - **Target projects:** coding projects of any stack, so nothing may depend on one language or machine.
-- **Out of scope for now:** team or multi-user features, and paid infrastructure beyond GitHub: the workflow uses GitHub and its Actions, whose branch protection on private repos needs a paid plan (D-030).
+- **Out of scope for now:** team or multi-user features, and paid infrastructure beyond GitHub: the workflow uses GitHub and its Actions, whose branch protection on private repos needs a paid plan (D-051).
 
 ## Domain rules: how Claude Code behaves
 These facts constrain every design choice. Re-check them when Claude Code updates.
@@ -44,8 +44,16 @@ These facts constrain every design choice. Re-check them when Claude Code update
   - EnterWorktree and ExitWorktree (keep or remove) work only on worktrees made by EnterWorktree; remove deletes the folder and its branch. Archiving a desktop session removes a clean worktree but keeps the branch; uncommitted work is kept for about 30 days.
   - With `!.claude/` in `.gitignore`, `.claude/worktrees/` shows as untracked unless it is ignored too (confirmed).
 
+## Domain rules: code review
+These facts constrain the review stage (D-051 to D-057). Sources, checked 2026-11-17: Anthropic's article "Solving code review at Anthropic" (claude.dev blog) and the Claude Code docs pages on local code review and GitHub Actions.
+- **`/code-review [low|medium|high|xhigh|max|ultra] [--fix] [--comment] [--max-findings n|all|default] [target]`** reviews the local diff for bugs. The target can be a PR number, a branch, a path or a commit range such as `abc123..HEAD`; with none, it reviews the commits ahead of the upstream plus uncommitted changes. Higher levels report more findings, some uncertain; `max` and `ultra` start many reviewers and `ultra` runs in the cloud. Its findings carry no severity labels. It reads `CLAUDE.md`, not `REVIEW.md` (only the managed service reads that).
+- **`/security-review`** reviews the branch's diff against `origin`'s default branch (from the merge base) and takes no range, so it needs an `origin` remote and always sees the whole branch.
+- **Claude's GitHub Action** runs on an API key or on a subscription token from `claude setup-token` (`CLAUDE_CODE_OAUTH_TOKEN`), which works on Pro, Max, Team and Enterprise plans. Either way the token is a repo secret, and its runs use the plan's usage.
+- **The managed Code Review service** (reviews on every PR in GitHub) is for Team and Enterprise plans only and is billed on token usage through usage credits, apart from the plan's included usage.
+- **Anthropic's own process** (the article): findings are tagged Important, Nit or Pre-existing; a classifier, not the author, sets each PR's risk tier (Low, Medium, High) and the tier sets how deep the review goes; review-fix rounds stop at 3, later rounds read only the new diff, a fix covers the whole class of bug and no finding is posted twice; the PR template has Testing, Risk and How to revert sections; a finding that keeps coming back is fixed at its source (a lint rule, a test). It names no dead-code tools.
+
 ## Domain rules: how GitHub behaves
-These facts constrain the PR flow (D-028 to D-030, D-048). Re-check them when GitHub changes.
+These facts constrain the PR flow (D-028, D-029, D-048, D-051). Re-check them when GitHub changes.
 - **PR merges ignore `.gitattributes` merge drivers**, including the built-in `union` (community discussion 9288, checked 2026-11-16). Only a local `git merge` uses them.
 - **Branch protection** (and rulesets) work on private repos only with GitHub Pro, Team or Enterprise; GitHub Free has them on public repos only. The user's account is on Pro (checked 2026-11-16). `enforce_admins` makes the rules hold for the repo owner's token too.
 - **Actions minutes** on private repos are free up to the plan's monthly allowance and need no card; Linux runners count once per minute, Windows and macOS several times over. Public repos don't use the allowance.

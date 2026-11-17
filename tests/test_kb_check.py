@@ -128,14 +128,30 @@ class CheckTest(unittest.TestCase):
             subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
         self.assert_finding("WARN", f"status.md: covered code committed on {TODAY}, after last_verified {verified}")
 
-    def decisions(self, body):
-        self.write("decisions.md", page(body))
-        self.write("INDEX.md", "# KB\n- [status](status.md)\n- [decisions](decisions.md)\n")
+    def decisions(self, body, rel="decisions/general.md"):
+        self.write(rel, page(body))
+        self.write("INDEX.md", f"# KB\n- [status](status.md)\n- [decisions]({rel})\n")
 
     def test_decision_number_used_twice(self):
         self.decisions("## D-001: A (2026-01-01)\n## D-002: B (2026-01-01)\n")
         self.write("archive/decisions.md", "## D-001: Old A (2025-01-01)\n")
         self.assert_finding("ERROR", "decision D-001 also in")
+
+    def test_decision_number_used_twice_across_area_pages(self):
+        self.decisions("## D-001: A (2026-01-01)\n")
+        self.write("decisions/other.md", page("## D-001: B (2026-01-01)\n"))
+        self.write("INDEX.md", "# KB\n- [status](status.md)\n- [g](decisions/general.md)\n- [o](decisions/other.md)\n")
+        self.assert_finding("ERROR", "decision D-001 also in")
+
+    def test_decision_number_used_twice_in_a_page_from_before_the_split(self):
+        self.decisions("## D-001: A (2026-01-01)\n## D-001: B (2026-01-01)\n", rel="decisions.md")
+        self.assert_finding("ERROR", "decision D-001 also in")
+
+    def test_decision_headings_outside_decision_pages_are_not_counted(self):
+        self.decisions("## D-001: A (2026-01-01)\n")
+        self.write("plans_notes.md", page("## D-001: quoted (2026-01-01)\n"))
+        self.write("INDEX.md", "# KB\n- [status](status.md)\n- [g](decisions/general.md)\n- [n](plans_notes.md)\n")
+        self.assertEqual(self.check()[0], 0)
 
     def test_decision_format_example_in_comment_is_ignored(self):
         self.decisions("<!--\n## D-001: <decision>\n-->\n## D-001: A (2026-01-01)\n")

@@ -1,4 +1,4 @@
-# Runs the repo's one check command on a clean machine for every pull request (D-030).
+# Runs the repo's one check command on a clean machine for every pull request (D-051).
 # The job name `checks` is the status that branch protection requires on main.
 name: checks
 on:

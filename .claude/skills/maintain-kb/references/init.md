@@ -2,7 +2,7 @@
 
 1. If `docs/kb/` already exists, don't overwrite it. Run **Update** from the maintain-kb skill instead. For an existing codebase, first run the audit-project skill (initial cleanup), so the KB describes clean code and records the agreed patterns and tracked migrations.
 2. Create the layout from the templates in `.claude/skills/maintain-kb/assets/`:
-   - `INDEX.md`, `domain.md`, `decisions.md` and `conventions.md` from the template of the same name; `architecture.md` and `status.md` from `.claude/skills/maintain-kb/assets/page.md`
+   - `INDEX.md`, `domain.md` and `conventions.md` from the template of the same name; `decisions/general.md` from `.claude/skills/maintain-kb/assets/decisions.md`, with `general` as its area (split it by area as it grows, rule 6); `architecture.md` and `status.md` from `.claude/skills/maintain-kb/assets/page.md`
    - `log/<current YYYY-MM>.md` from `.claude/skills/maintain-kb/assets/log-month.md`
    - Create `archive/` only when something first needs archiving.
    - Add the line `docs/kb/log/*.md merge=union` to the project's `.gitattributes`, creating it if it's missing, so log entries appended on two branches merge without a conflict.

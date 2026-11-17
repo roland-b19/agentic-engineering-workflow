@@ -4,7 +4,8 @@
 Run from the branch's checkout with a clean working tree:
     python3 renumber_decisions.py <target-branch>
 
-A decision is a `## D-NNN:` heading in docs/kb/decisions.md or docs/kb/archive/decisions.md.
+A decision is a `## D-NNN:` heading in a decision page of docs/kb: decisions/<area>.md or
+archive/decisions.md (kb_check's is_decision_file).
 The branch's new decisions (not in the merge base) keep their order and get the numbers after the
 target's highest; every `D-NNN` reference to them in tracked text files is rewritten in one pass.
 Prints the mapping, or that nothing needed renumbering. Does not commit.
@@ -15,10 +16,10 @@ import sys
 from pathlib import Path
 
 # The decision parsing is kb_check's, so both scripts read decisions the same way. Its COMMENT strips
-# comments, which hold the entry-format example; its DECISION_FILES are relative to docs/kb.
+# comments, which hold the entry-format example; is_decision_file takes a path relative to docs/kb.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "maintain-kb/scripts"))
 sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folder
-from kb_check import COMMENT, DECISION, DECISION_FILES  # noqa: E402
+from kb_check import COMMENT, DECISION, is_decision_file  # noqa: E402
 
 REFERENCE = re.compile(r"\bD-\d+\b")
 
@@ -31,11 +32,12 @@ def git(*args, ok=(0,)):
 
 
 def decisions(rev):
-    """Decision numbers in the decision files at a revision."""
+    """Decision numbers in the decision pages at a revision."""
     found = set()
-    for path in DECISION_FILES:
-        text = git("show", f"{rev}:docs/kb/{path}", ok=(0, 128))  # 128: no such file there, read as empty
-        found.update(int(n) for n in DECISION.findall(COMMENT.sub("", text)))
+    for path in git("ls-tree", "-r", "--full-tree", "--name-only", rev, "--", "docs/kb/").splitlines():
+        if is_decision_file(path.removeprefix("docs/kb/")):
+            text = git("show", f"{rev}:{path}")
+            found.update(int(n) for n in DECISION.findall(COMMENT.sub("", text)))
     return found
 
 
