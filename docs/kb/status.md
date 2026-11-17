@@ -20,7 +20,7 @@ last_verified: 2026-11-17
 | Code review | done: the review-change skill, local reviews by risk tier with a proof and confidence table in each PR, at most 3 rounds, a hook on the PR body, and a learning loop in the KB log (D-051 to D-059); [plan](archive/plans/code-review.md); not yet tried on another project |
 | CI and PRs | done (D-026, D-028, D-029, D-051, D-056); `main` here is protected |
 | Deploy | per project: each project makes its own skill with make-skill (D-050) |
-| Parallel agents and sessions | started: every writer in its own git worktree, reaching main through a PR, with hooks that guard the main folder, warn on overlap and require `Owns:` in briefs (D-026, D-028, D-048); plans split work by file ownership and merge order (D-046); launching, tracking and orchestrating sessions not designed |
+| Parallel agents and sessions | started: every writer in its own git worktree, reaching main through a PR, with hooks that guard the main folder, warn on overlap and require `Owns:` in briefs (D-026, D-028, D-048); plans split work by file ownership and merge order (D-046); planning how a plan's parts run as sessions, are tracked and merged (D-060 to D-068, [plan](plans/parallel-sessions.md)) |
 
 More stages may be added as the research goes on.
 
