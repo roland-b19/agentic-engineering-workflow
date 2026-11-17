@@ -21,27 +21,17 @@ last_verified: 2026-11-17
 | CI and PRs | done (D-026, D-028, D-029, D-051, D-056); `main` here is protected |
 | Deploy | per project: each project makes its own skill with make-skill (D-050) |
 | Parallel agents and sessions | started: every writer in its own git worktree, reaching main through a PR, with hooks that guard the main folder, warn on overlap and require `Owns:` in briefs (D-026, D-028, D-048); plans split work by file ownership and merge order (D-046); launching, tracking and orchestrating sessions not designed |
+| Install and update | planned: a personal skill clones this repo and follows `setup/SETUP.md`; a script copies what `setup/manifest.json` ships, and updates merge three ways with a generated changelog (D-060 to D-063); [plan](plans/workflow-installer.md) |
 
 More stages may be added as the research goes on.
 
 ## Next steps
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6) and takes the research in with change-decision (D-040).
-- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)? Does Claude reach for kb_search when INDEX names no page, and do its top 5 hold the answer (D-042)? Plan one feature with plan-feature: does review-plan find real gaps, and can a new session build from the plan page alone (D-045)? Run review-change on its PR: does the tier fit, and do the tables read well on a phone (D-052, D-053)?
+- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)? Does Claude reach for kb_search when INDEX names no page, and do its top 5 hold the answer (D-042)? Plan one feature with plan-feature: does review-plan find real gaps, and can a new session build from the plan page alone (D-045)? Run review-change on its PR: does the tier fit, and do the tables read well on a phone (D-052, D-053)? Install the workflow there with the install-workflow personal skill, and run one update after a later change here (D-060 to D-063).
 - After the code review PR merges and local main is updated, confirm in a new session that the PR body hook fires: a `gh pr create --fill` is refused.
 - The PR body hook reads shell syntax by hand, and each review round found new edge cases (2026-11-17 log). If another one turns up, consider a narrower contract instead: accept only `gh pr create|edit ... --body-file <absolute path>` as the whole command, and refuse anything else that names `gh pr` with create, new or edit.
 - After this change merges and local main is updated, confirm in a new session that the guard hook fires: an edit in the main folder is refused, and a start_session brief without `Owns:` is refused in the desktop app (the MCP tool matcher is untested there).
 - Once no branch from before the decisions split (D-059) is open, drop kb_check's legacy read of a single decisions page from `is_decision_file`.
 
 ## Open questions
-- How to package everything as the setup skill (D-002). To be decided near the end of the project. The user will use the workflow in other projects only once it's finished. Until then, everything lives in this repo as project-level files. Known requirements:
-  - install every skill into the target project's `.claude/skills/` and every agent into its `.claude/agents/`, so each project can adapt its copies (D-015, D-023)
-  - install the golden rules into the target project's `CLAUDE.md`
-  - in an existing codebase, run audit-project before maintain-kb init
-  - an update mode that brings later workflow changes, agents included, into installed projects, keeping their adaptations (D-019)
-  - merge each skill's `assets/hook-settings.json` (maintain-kb, verify, merge-branch, review-change) into the target's `.claude/settings.json`; the guard's off switch (`claude.mainFolderWrites`) is per-clone git config that only the user sets (D-048)
-  - fill the "Risk tiers" entry on the target's conventions page with its own paths: the template's starting globs, plus its test folders under Low and its auth, payments, installers and data migrations under High (D-052)
-  - apply the conventions gotchas: `!.claude/`, `.claude/worktrees/` and `.pr-body.md` in `.gitignore` when needed, `.worktreeinclude` and `worktree.symlinkDirectories` for what worktrees need
-  - add `docs/kb/log/*.md merge=union` to the target's `.gitattributes` (D-026)
-  - set the target up for PRs with merge-branch's `references/setup-github.md`: its one check command, the CI workflow, and default-branch protection with the user's OK (D-048, D-051)
-  - for each language the target project uses, install the official `<lang>-lsp` plugin and its language server binary, and enable it in the project's `.claude/settings.json` `enabledPlugins`; each machine also runs `claude plugin install <plugin>@claude-plugins-official --scope project` (D-041)
-  - copy the workflow from git (a clone or `git archive`), not from a working folder, so local files such as `__pycache__` stay out
+- None.
