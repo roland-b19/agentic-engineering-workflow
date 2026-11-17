@@ -560,7 +560,7 @@ def main(argv=None):
     clone, target = args.clone.resolve(), args.target.resolve()
     try:
         return (install if args.mode == "install" else update)(clone, target)
-    except (SetupError, OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
+    except (SetupError, OSError, RuntimeError, json.JSONDecodeError, UnicodeDecodeError) as e:  # RuntimeError: a link loop before 3.13
         print(f"error: {e}", file=sys.stderr)
         return 2
 
