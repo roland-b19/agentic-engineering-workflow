@@ -46,7 +46,7 @@ When you fix a finding, search the whole change for the same pattern and fix eve
    - Testing: each command you ran and its exact result.
    - Risk: `Tier: <tier>` and the tier script's reason lines (or its error, at High).
    - Review: one proof-table row per part of the change, then one findings-table row per finding (or "No findings."), then the rounds run.
-2. Print the file's absolute path; merge-branch passes it to `gh pr create --body-file` and `gh pr edit --body-file`. A hook refuses a body with a missing or empty section, a `<...>` placeholder left (outside backticks), no proof table, or a tier below the computed one.
+2. Print the file's absolute path; merge-branch passes it to `gh pr create --body-file` and `gh pr edit --body-file`. A hook refuses a body with a missing or empty section, a `<...>` placeholder left (outside backticks; HTML tags such as `<details>` don't count), no proof table, or a tier below the computed one.
 
 ## 6. Learning loop
 1. Name the kind of each Important finding from this list, so the same kind is spelled the same way every time: input not checked, error not handled, path or quoting, wrong logic or condition, concurrency or ordering, resource not released, security, missing test, other (with a short label).

@@ -104,6 +104,12 @@ class HookCommandTest(HookCase, unittest.TestCase):
 
     def test_an_unsplittable_command_is_refused(self):
         self.assert_refused("gh pr create --body 'unclosed", "can't be split")
+        self.assert_refused("gh pr create --body $'unclosed\\'", "can't")  # read as `$` then a quote
+
+    def test_ansi_c_strings_are_decoded(self):
+        self.assert_refused("echo $'it\\'s'; gh pr create --fill", "--fill")
+        self.assert_refused("gh pr $'create' --fill", "--fill")
+        self.assert_refused("gh pr create --body $'## Summary\\nx'", "no `## Testing` section")
 
 
 class ReviewHookTest(HookCase, TierRepoCase):
@@ -151,6 +157,12 @@ class ReviewHookTest(HookCase, TierRepoCase):
         unfilled = body().replace("| a | test | High |", "| <one part of the change> | test | High |")
         self.assert_refused(f"gh pr create -F {self.body_file(unfilled)}", "placeholder <one part of the change>")
         self.assert_passes(f"gh pr create -F {self.body_file(body() + 'Revert: `git revert -m 1 <merge commit>`')}")
+
+    def test_an_ansi_c_body_is_read_as_the_shell_passes_it(self):
+        plain = body().replace("`git revert -m 1 <merge commit>`", "git revert -m 1 abc1234")  # no backticks
+        text = plain.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n")
+        self.assert_passes(f"gh pr create --body $'{text}'")
+        self.assert_passes(f"gh pr create -F {self.body_file(body() + '<details><summary>Logs</summary></details>')}")
 
     def test_the_tier_is_computed_where_the_command_runs(self):
         self.cwd = self.root  # the session's folder is not the repo; the command cds into it

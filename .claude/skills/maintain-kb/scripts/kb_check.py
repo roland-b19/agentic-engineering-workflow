@@ -36,10 +36,9 @@ STALE_DAYS = 60  # a page whose last_verified is older than this many days gets 
 
 def is_decision_file(rel):
     """True for a page that holds decisions, by its path relative to the KB folder: one page per area
-    in decisions/, plus archive/decisions.md. decisions.md is the single page a KB had before it was
-    split by area; it is still read, so a branch made before the split renumbers right."""
+    in decisions/, plus archive/decisions.md."""
     parts = rel.split("/")
-    return rel in ("decisions.md", "archive/decisions.md") or (
+    return rel == "archive/decisions.md" or (
         len(parts) == 2 and parts[0] == "decisions" and parts[1].endswith(".md"))
 
 

@@ -94,22 +94,5 @@ class RenumberTest(unittest.TestCase):
         self.assertIn("## D-003: Ours A", (self.repo / self.PAGE).read_text())
 
 
-class PageBeforeSplitTest(RenumberTest):
-    """A KB made before decisions were split by area keeps them in one decisions.md."""
-    PAGE = "docs/kb/decisions.md"
-
-    def test_target_split_by_area_after_the_branch_started(self):
-        self.git("checkout", "-q", "main")
-        self.git("rm", "-q", self.PAGE)
-        self.write("docs/kb/decisions/early.md", "# Early\n" + entry(1, "One"))
-        self.write("docs/kb/decisions/late.md", "# Late\n" + entry(2, "Two") + entry(3, "Theirs"))
-        self.commit("split by area")
-        self.git("checkout", "-q", "feature")
-        r = self.run_script()
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("D-003 -> D-004", r.stdout)
-        self.assertIn("D-004 -> D-005", r.stdout)
-
-
 if __name__ == "__main__":
     unittest.main()

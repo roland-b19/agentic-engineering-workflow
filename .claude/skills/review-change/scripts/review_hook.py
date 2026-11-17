@@ -3,7 +3,8 @@
 
 Checks every `gh pr create` (or its alias `gh pr new`), and every `gh pr edit` that sets a body, in the
 command (after `cd x &&`, `;`, `|` or a new line too, and with `gh pr` flags such as `-R` before the verb).
-Comments and heredoc text are skipped, as the shell reads them. stdin: the hook JSON.
+Comments and heredoc text are skipped, and `$'...'` strings decoded, as the shell reads them.
+stdin: the hook JSON.
 Refuses (exit 2, saying what to fix):
 - `gh pr create` with no body flag (`--web` and `--editor` included), or with `--fill`, `--fill-first`,
   `--fill-verbose` or `-f`;
@@ -37,13 +38,32 @@ FILL = {"--fill", "--fill-first", "--fill-verbose", "-f"}
 REPO = {"-R", "--repo"}  # the one `gh pr` flag that takes a value
 SEPARATORS = "();<>|&\n"
 HEREDOC = re.compile(r"<<(-?)[ \t]*(['\"]?)\\?([A-Za-z_][A-Za-z0-9_]*)\2")
+ANSI_C = re.compile(r"\$'((?:[^'\\]|\\.)*)'", re.S)
+ANSI_C_ESCAPE = re.compile(r"\\(x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|[0-7]{1,3}|c.|.)", re.S)
+ANSI_C_CHARS = {"a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "n": "\n", "r": "\r", "t": "\t",
+                "v": "\v", "\\": "\\", "'": "'", '"': '"', "?": "?"}
 USE_FILE = ("write the body with review-change from merge-branch's assets/pr-body.md, "
             "then pass it as --body-file <absolute path>")
 
 
+def ansi_c_char(match):
+    """The character one backslash escape in `$'...'` stands for, as bash reads it."""
+    s = match.group(1)
+    try:
+        if s[0] in "xuU":
+            return chr(int(s[1:], 16))
+        if s[0] in "01234567":
+            return chr(int(s, 8))
+    except ValueError:  # past the last code point
+        return "\\" + s
+    if s[0] == "c":
+        return chr(ord(s[1]) & 31)
+    return ANSI_C_CHARS.get(s, "\\" + s)
+
+
 def shell_text(command):
     """The command as the shell reads its commands: continued lines joined, comments and heredoc text
-    dropped (they are data). It tracks quotes, so a `<<` inside quotes, in `$((...))` or `((...))`, or a
+    dropped (they are data), and each `$'...'` decoded into a double-quoted word. It tracks quotes, so a `<<` inside quotes, in `$((...))` or `((...))`, or a
     here-string `<<<`, starts no heredoc, and a heredoc ends only on a line that is exactly its word (`<<-`: after leading tabs)."""
     out, i, quote, heredocs = [], 0, None, []
     while i < len(command):
@@ -61,6 +81,11 @@ def shell_text(command):
         elif c == "\\":
             out.append(command[i:i + 2])
             i += 2
+            continue
+        elif match := ANSI_C.match(command, i):  # shlex has no `$'...'`; unclosed, it fails to split below
+            text = ANSI_C_ESCAPE.sub(ansi_c_char, match.group(1))
+            out.append('"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"')
+            i = match.end()
             continue
         elif c in "'\"":
             quote = c
