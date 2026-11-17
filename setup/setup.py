@@ -42,6 +42,7 @@ HOOK_ASSET = re.compile(r"\.claude/skills/[^/]+/assets/hook-settings\.json\Z")
 PLACEHOLDER = re.compile(r"<[^<>\n]+>")  # a part of an asset's command each project fills in
 DECISION = re.compile(r"^## (D-\d+):[ \t]*(.*)$", re.MULTILINE)  # kb_check's, plus the title
 ARCHIVED_DECISIONS = "archive/decisions.md"
+OLD_DECISIONS = "decisions.md"  # the single decisions page a KB had before it was split by area
 
 
 class SetupError(Exception):
@@ -391,7 +392,7 @@ def decisions(src):
     active, archived = {}, {}
     for path in src.files:
         rel = path.removeprefix("docs/kb/")
-        if rel != path and is_decision_file(rel):
+        if rel != path and (rel == OLD_DECISIONS or is_decision_file(rel)):
             found = DECISION.findall(COMMENT.sub("", src.text(path)))
             (archived if rel == ARCHIVED_DECISIONS else active).update(found)
     return active, archived
