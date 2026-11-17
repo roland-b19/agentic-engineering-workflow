@@ -1,6 +1,6 @@
 ---
 summary: How the user and Claude work together on this project, and design principles for workflow pieces.
-last_verified: 2026-11-16
+last_verified: 2026-11-17
 ---
 
 # Conventions
@@ -26,6 +26,7 @@ Golden rule 1 applies to this repo too. Follow these, and change one only throug
 - **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder. Skills point to their own files by repo path (D-032) and name no project decisions (D-037). The one check command is the exception: it lives where merge-branch's `references/setup-github.md` puts it, here `scripts/check.py`.
 - **Hooks:** wired in `.claude/settings.json`, running a script that lives in the skill it belongs to. The skill ships the entry as `assets/hook-settings.json` (see Gotchas).
 - **Finding code:** plain search (Grep, Glob, reads) for ideas and areas, starting from the KB architecture page. Where a language server plugin is installed, use the LSP tool only when an exact location is needed: a definition, every caller or reference before changing or removing something, or the exact line to edit; never to browse. Its automatic error reports stay on. No stored code indexes (D-041).
+- **Finding KB facts:** INDEX first; when it names no page, the KB search (maintain-kb SKILL.md, Search), then read the sections it points to. Grep only to list every occurrence of an exact string, such as a decision's usages (D-042).
 - **Built tools:** `tools/<name>/`, plus `.mcp.json` for an MCP server (D-016).
 - **Data tools** (MCP server or CLI for logs, databases, analytics, Slack): set up with find-or-build-tool, per project, read-only, used only when the task needs the data, with large reads in a subagent (D-031).
 - **Tests:** `tests/test_<name>.py` with the standard library's `unittest`, one file per script or check (D-020). Writing and running them follows the verify skill: committed tests are the gate, run in tiers, and Claude looks at a running app only when the user asks (D-033, D-034).

@@ -1,7 +1,7 @@
 ---
 summary: How the workflow is assembled from native Claude Code mechanisms, and where each piece lives.
 covers: CLAUDE.md, .claude/**, tests/**, scripts/**, .github/**, .gitattributes, .gitignore
-last_verified: 2026-11-16
+last_verified: 2026-11-17
 ---
 
 # Architecture
@@ -20,7 +20,7 @@ The workflow is built from Claude Code's own mechanisms, so Claude follows it au
 ## Repo layout
 - `CLAUDE.md` holds the six golden rules (D-016, D-017, D-021, D-022, D-029), imports `docs/kb/INDEX.md`, and points to the KB rules, which live in maintain-kb (D-006).
 - `.claude/skills/make-skill/` turns a procedure from the conversation into a skill or a subagent, or decides it belongs in `CLAUDE.md`, the KB or a hook instead (D-008, D-023). The subagent rules sit in its `references/subagent.md`, so skill-only runs don't load them.
-- `.claude/skills/maintain-kb/` handles the KB's init, update and lint operations. `scripts/kb_check.py` runs the mechanical checks, `scripts/kb_hook.py` is the KB reminder hook (D-010), and `assets/` holds the page templates and the hook settings that init installs.
+- `.claude/skills/maintain-kb/` handles the KB's init, update and lint operations. `scripts/kb_check.py` runs the mechanical checks, `scripts/kb_search.py` ranks KB sections for a query, read live from the pages (D-042), `scripts/kb_hook.py` is the KB reminder hook (D-010), and `assets/` holds the page templates and the hook settings that init installs.
 - `.claude/skills/find-or-build-tool/` finds an existing tool or proposes one to build when a capability is missing (D-016). It sets up data tools read-only and per project, and records their usage rules (D-031).
 - `.claude/skills/audit-project/` finds dead code, competing patterns, deprecated leftovers and KB drift, and cleans up what the user approves. It runs at the end of each feature or roadmap stage, and before maintain-kb init in an existing codebase (D-017). It marks where it stopped with an `Audit clean at <commit>` line in the log. It also lists merged branches and leftover worktrees, because a session archived without merging leaves its branch behind.
 - `.claude/skills/change-decision/` takes research or an idea in and changes the project's decisions: it compares each claim with the active decisions, offers options with a recommendation, and on the user's OK records the change through maintain-kb, migrates every usage, and finishes with the checks, a milestone audit-project run and merge-branch (D-040).

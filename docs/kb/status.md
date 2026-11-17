@@ -1,6 +1,6 @@
 ---
 summary: Roadmap of workflow stages and their status, next steps, and open questions.
-last_verified: 2026-11-16
+last_verified: 2026-11-17
 ---
 
 # Status
@@ -8,7 +8,7 @@ last_verified: 2026-11-16
 ## Workflow stages
 | Stage | Status |
 |---|---|
-| Memory and context (knowledge base) | done: maintain-kb and the KB reminder hook (D-005 to D-011) |
+| Memory and context (knowledge base) | done: maintain-kb, the KB reminder hook (D-005 to D-011) and live KB search (D-042) |
 | Capturing repeatable work as skills and subagents | done: make-skill (D-008, D-023) |
 | Clean project and hand-off readiness | done (D-017); dead-code tools wait for the code review stage |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
@@ -26,7 +26,8 @@ More stages may be added as the research goes on.
 
 ## Next steps
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6) and takes the research in with change-decision (D-040).
-- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)?
+- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)? Does Claude reach for kb_search when INDEX names no page, and do its top 5 hold the answer (D-042)?
+- `decisions.md` is at 195 of its 250 lines; split it by area before it passes the cap (maintain-kb rule 6).
 
 ## Open questions
 - How to run long unattended tasks (overnight) without stopping for permissions or input. The user hasn't decided yet.
