@@ -71,6 +71,8 @@ class Source:
         if own is None:
             raise SetupError(f"commit {commit[:7]} has no {MANIFEST}: it is from before the installer")
         self.manifest = json.loads(own)
+        globs = [glob_pattern(g) for g in self.manifest["ship"]]
+        self.ships = {p for p in self.files if any(g.match(p) for g in globs)}  # the paths it ships
 
     def read(self, path):
         """The file's bytes at this commit, or None."""
@@ -81,11 +83,6 @@ class Source:
     def text(self, path):
         data = self.read(path)
         return None if data is None else data.decode()
-
-    def shipped(self):
-        """The paths this commit ships, by its own manifest."""
-        globs = [glob_pattern(g) for g in self.manifest["ship"]]
-        return {p for p in self.files if any(g.match(p) for g in globs)}
 
     def executable(self, path):
         return self.files.get(path, ("",))[0] == "100755"
@@ -308,7 +305,7 @@ def check_repos(clone, target):
 def install(clone, target):
     run = Run(target)
     new = Source(clone, check_repos(clone, target))
-    for path in sorted(new.shipped()):
+    for path in sorted(new.ships):
         data, have = new.read(path), run.read(path)
         if have is None:
             run.write(path, data, new.executable(path))
@@ -334,7 +331,7 @@ def install(clone, target):
         run.write("CLAUDE.md", claude_md)
 
     settings = Settings(run)
-    for path in sorted(p for p in new.shipped() if HOOK_ASSET.match(p)):
+    for path in sorted(p for p in new.ships if HOOK_ASSET.match(p)):
         text = new.text(path)
         if PLACEHOLDER.search(text):
             run.did(f"skipped {path}: it has a placeholder, its skill's setup step adds it")
@@ -442,16 +439,14 @@ def update(clone, target):
         return 0
     new = Source(clone, head)
     base = Source(clone, base_sha.stdout.strip())
-    base_ships = base.shipped()
-    new_ships = new.shipped()
-    changelog(clone, base, new, base_ships | new_ships)
+    changelog(clone, base, new, base.ships | new.ships)
     labels = ("project", base.commit[:7], new.commit[:7])
 
-    for path in sorted(base_ships | new_ships):
-        if path in base_ships and path in new_ships and base.files[path] == new.files[path]:
+    for path in sorted(base.ships | new.ships):
+        if path in base.ships and path in new.ships and base.files[path] == new.files[path]:
             continue  # unchanged upstream: whatever the project has stays
-        b = base.read(path) if path in base_ships else None
-        n = new.read(path) if path in new_ships else None
+        b = base.read(path) if path in base.ships else None
+        n = new.read(path) if path in new.ships else None
         have = run.read(path)
         if b is not None and n is not None:
             if have is None:
@@ -515,9 +510,9 @@ def update(clone, target):
         run.write("CLAUDE.md", claude_md)
 
     settings = Settings(run)
-    for path in sorted(p for p in base_ships | new_ships if HOOK_ASSET.match(p)):
-        b_text = base.text(path) if path in base_ships else None
-        n_text = new.text(path) if path in new_ships else None
+    for path in sorted(p for p in base.ships | new.ships if HOOK_ASSET.match(p)):
+        b_text = base.text(path) if path in base.ships else None
+        n_text = new.text(path) if path in new.ships else None
         if b_text == n_text:
             continue
         if PLACEHOLDER.search(b_text or "") or PLACEHOLDER.search(n_text or ""):
@@ -551,8 +546,8 @@ def update(clone, target):
                              f"was {json.dumps(be[key])}, workflow {json.dumps(ne[key])}, project {json.dumps(have)}")
     settings.save()
 
-    templates = [glob_pattern(g) for g in new.manifest.get("templates", [])]
-    changed = [p for p in sorted(base_ships | new_ships)
+    templates = [glob_pattern(g) for g in new.manifest["templates"]]
+    changed = [p for p in sorted(base.ships | new.ships)
                if any(t.match(p) for t in templates) and base.sha(p) != new.sha(p)]
     if changed:
         print("templates changed (apply what fits to the project's files made from them):")
