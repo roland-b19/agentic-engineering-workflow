@@ -27,8 +27,8 @@ Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions
 - **Rejected:** the user's approval alone (the hand-off is never tested). A self-check by the planning session (it carries the chat history the hand-off would lose).
 - **Status:** active
 
-## D-046: Plans split parallel work by file ownership and merge order; how sessions are coordinated is left open (2026-11-17)
-- **Why:** when a feature has two or more parts that can be built at once, the plan's work split names for each part the files only it may change, the parts it needs merged first, and the merge order (the order of its rows). Two writers then never change the same files (D-048). KB files and the plan page are shared, and their conflicts are settled at merge (D-026). The planning session builds one part and starts a session in its own worktree for each other part, with a brief that points at the plan page. How sessions are launched, tracked and merged together is left to the parallel-sessions stage, which can do so without changing the plan format.
+## D-046: Plans split parallel work by file ownership and merge order; coordination is D-060 to D-068 (2026-11-17)
+- **Why:** when a feature has two or more parts that can be built at once, the plan's work split names for each part the files only it may change, the parts it needs merged first, and the merge order (the order of its rows). Two writers then never change the same files (D-048). KB files and the plan page are shared, and their conflicts are settled at merge (D-026). The planning session builds one part and starts a session in its own worktree for each other part, with a brief that points at the plan page. How sessions are launched, tracked and merged together was left to the parallel-sessions stage, which settled it in D-060 to D-068 without changing the plan format.
 - **Rejected:** nothing about splitting in plans yet (plans would need rework later). Plans that start and orchestrate sessions themselves (too early; the coordination stage owns it).
 - **Status:** active
 

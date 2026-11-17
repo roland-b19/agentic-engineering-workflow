@@ -13,7 +13,7 @@ Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions
 - **Status:** active
 
 ## D-015: Skills live in each project's `.claude/skills/`, not in `~/.claude/skills/` (2026-11-16)
-- **Why:** a skill often needs small changes to fit a project, and a project copy can change without affecting other projects. The installer puts the copies in place and updates them (D-069 to D-071).
+- **Why:** a skill often needs small changes to fit a project, and a project copy can change without affecting other projects. The installer puts the copies in place and updates them (D-069 to D-071); its few-line entry point is the one personal skill (D-069).
 - **Rejected:** personal skills in `~/.claude/skills/`, or linking them to this repo (one project's tweak would change every project).
 - **Status:** active
 
