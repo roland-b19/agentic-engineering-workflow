@@ -21,7 +21,7 @@ Its hook, `scripts/guard_hook.py` (settings entry in `assets/hook-settings.json`
 ## Part A: open or update the PR
 
 ## 2. Finish the work
-1. Run the checks listed on the KB conventions page and fix what fails.
+1. Run the checks listed on the KB conventions page and fix what fails. They include the review-change skill, which reviews the change and writes the PR body.
 2. Run the maintain-kb Update for this work if it hasn't run since the last change (golden rule 5).
 3. Commit everything with a message that says what the change does and why. The commit message ends with the attribution lines the session was given. If `git status --porcelain` shows files you don't recognise as this work, ask the user before committing them.
 
@@ -39,11 +39,11 @@ GitHub's PR merge ignores `merge=union`, so the branch must already contain the 
    - **Other KB pages and code:** combine both intents. When the two intents contradict each other (one side removes what the other extends, or both change one behaviour in different ways), stop and ask the user, showing both sides.
 
    Then run `git status`, check that no file is still unmerged, and finish with `git commit --no-edit`.
-4. **Check the merged result:** run the checks on the KB conventions page again. kb_check fails on duplicate decision numbers and leftover conflict markers, so a missed renumber or conflict shows up here. Run the reviews in those checks only on what the merge changed: the conflict resolutions. Fix every failure and commit.
+4. **Check the merged result:** run the checks on the KB conventions page again. kb_check fails on duplicate decision numbers and leftover conflict markers, so a missed renumber or conflict shows up here. Fix every failure and commit. If the merge needed conflicts resolved by hand, run review-change again at the tier `risk_tier.py` now prints (with `/security-review` again when High), as a new set of at most 3 rounds, on `<branch's commit before the merge>..HEAD`: the only range `/code-review` takes that holds the resolutions. Tag findings on lines the target brought in, outside the resolved hunks, Pre-existing, and add the rows to the PR body's tables.
 
 ## 4. Push and open the PR
 1. Push: `git push -u origin <branch>`.
-2. If the branch has no PR yet, open one: `gh pr create --base <main> --title "<what the change does>" --body-file <file>`. The body says what changed and why, how it was checked, which decisions it adds, and which files it shares with other work in progress (step 3.1), and ends with the attribution lines the session was given for pull requests. An existing PR picks up the push by itself.
+2. If the branch has no PR yet, open one: `gh pr create --base <main> --title "<what the change does>" --body-file <absolute path>`, the path review-change printed for the body it wrote from `.claude/skills/merge-branch/assets/pr-body.md`. Its Summary names the files the change shares with other work in progress (step 3.1). An existing PR picks up the push by itself; when the body changed (new review rows, a new tier), update it with `gh pr edit <number> --body-file <absolute path>`.
 3. Wait for CI. If the app running this session watches the PR's CI for you (the Claude desktop app does), leave the waiting to it. Otherwise run `gh pr checks <number> --watch --fail-fast`, in the background when CI takes more than two minutes. When a check fails, read `gh run view <run-id> --log-failed`, fix the cause, run the checks locally, commit, and go back to step 4.1.
 4. Report the PR link, and the CI result once it is in. Say the PR waits for the user's review and their word to merge, or, with "Merge on green: on", go to Part B once CI is green. Post `/code-review` findings on the PR (`/code-review --comment`) only when the user asks.
 
