@@ -4,6 +4,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -12,6 +13,9 @@ from test_risk_tier import TierRepoCase
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / ".claude/skills/review-change/scripts/review_hook.py"
 TEMPLATE = ROOT / ".claude/skills/merge-branch/assets/pr-body.md"
+sys.path.insert(0, str(HOOK.parent))
+sys.dont_write_bytecode = True
+from review_hook import SECTIONS  # noqa: E402
 
 
 def body(tier="Medium", drop=None, review_table="| Change | Proof | Confidence |\n|---|---|---|\n| a | test | High |"):
@@ -25,12 +29,8 @@ def body(tier="Medium", drop=None, review_table="| Change | Proof | Confidence |
     return "\n\n".join(f"## {name}\n{text}" for name, text in parts.items() if name != drop) + "\n"
 
 
-class ReviewHookTest(TierRepoCase):
-    """A repo whose change is Medium (src/main.py is in no tier list)."""
-
-    def setUp(self):
-        super().setUp()
-        self.commit("src/main.py")
+class HookCase:
+    """Runs the hook with self.cwd as the session's folder and self.root as a scratch folder."""
 
     def body_file(self, text, name="body.md"):
         path = self.root / name
@@ -38,7 +38,7 @@ class ReviewHookTest(TierRepoCase):
         return str(path)
 
     def run_hook(self, command, tool="Bash"):
-        data = {"hook_event_name": "PreToolUse", "tool_name": tool, "cwd": str(self.main),
+        data = {"hook_event_name": "PreToolUse", "tool_name": tool, "cwd": str(self.cwd),
                 "tool_input": {"command": command}}
         return subprocess.run([sys.executable, str(HOOK)], input=json.dumps(data), capture_output=True, text=True)
 
@@ -51,13 +51,14 @@ class ReviewHookTest(TierRepoCase):
         r = self.run_hook(command)
         self.assertEqual(r.returncode, 0, r.stderr)
 
-    def test_a_complete_body_passes_in_every_flag_form(self):
-        path = self.body_file(body())
-        for flags in (f"--body-file {path}", f"--body-file={path}", f"-F {path}", f"-F{path}"):
-            self.assert_passes(f"gh pr create --title t {flags}")
-        text = body().replace("`", "")
-        for flags in ("--body {}", "--body={}", "-b {}"):
-            self.assert_passes("gh pr create " + flags.format(shlex.quote(text)))
+
+class HookCommandTest(HookCase, unittest.TestCase):
+    """Refusals decided by the command alone, before any tier is computed: no repo needed."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = self.cwd = Path(tmp.name)
 
     def test_create_without_a_body_or_with_fill_is_refused(self):
         self.assert_refused("gh pr create --title t", "has no body")
@@ -76,8 +77,34 @@ class ReviewHookTest(TierRepoCase):
             self.assert_refused(f"gh pr create --body-file {path}", "can't read the body file")
         self.assert_refused(f"gh pr create -F {self.root}/missing.md", "can't be read")
 
+    def test_other_commands_pass(self):
+        self.assert_passes("git status")
+        self.assert_passes("gh pr view 12 --json body")
+        self.assert_passes("gh pr edit 12 --title 'New title'")
+        self.assertEqual(self.run_hook("gh pr create", tool="Edit").returncode, 0)
+
+    def test_an_unsplittable_command_is_refused(self):
+        self.assert_refused("gh pr create --body 'unclosed", "can't be split")
+
+
+class ReviewHookTest(HookCase, TierRepoCase):
+    """A repo whose change is Medium (src/main.py is in no tier list)."""
+
+    def setUp(self):
+        super().setUp()
+        self.cwd = self.main
+        self.commit("src/main.py")
+
+    def test_a_complete_body_passes_in_every_flag_form(self):
+        path = self.body_file(body())
+        for flags in (f"--body-file {path}", f"--body-file={path}", f"-F {path}", f"-F{path}"):
+            self.assert_passes(f"gh pr create --title t {flags}")
+        text = body().replace("`", "")
+        for flags in ("--body {}", "--body={}", "-b {}"):
+            self.assert_passes("gh pr create " + flags.format(shlex.quote(text)))
+
     def test_each_missing_or_empty_section_is_named(self):
-        for name in ("Summary", "Testing", "Risk", "Review", "How to revert"):
+        for name in SECTIONS:
             self.assert_refused(f"gh pr create -F {self.body_file(body(drop=name))}", f"no `## {name}` section")
         empty = body().replace("Adds a thing.", "  ")
         self.assert_refused(f"gh pr create -F {self.body_file(empty)}", "`## Summary` section is empty")
@@ -97,8 +124,7 @@ class ReviewHookTest(TierRepoCase):
         self.git(self.main, "remote", "set-head", "origin", "--delete")
         self.assert_passes(f"gh pr create -F {self.body_file(body(tier='Low'))}")
 
-    def test_edit_is_checked_only_when_it_sets_a_body(self):
-        self.assert_passes("gh pr edit 12 --title 'New title'")
+    def test_edit_is_checked_when_it_sets_a_body(self):
         self.assert_refused(f"gh pr edit 12 --body-file {self.body_file(body(drop='Risk'))}", "no `## Risk`")
 
     def test_commands_after_cd_or_on_another_line_are_checked(self):
@@ -106,19 +132,11 @@ class ReviewHookTest(TierRepoCase):
         self.assert_refused("git push -u origin feature\ngh pr create --title t", "has no body")
         self.assert_refused(f"true; gh pr create -F {self.body_file(body(tier='Low'))} | cat", "computes Medium")
 
-    def test_other_commands_pass(self):
-        self.assert_passes("git status")
-        self.assert_passes("gh pr view 12 --json body")
-        self.assertEqual(self.run_hook("gh pr create", tool="Edit").returncode, 0)
-
-    def test_an_unsplittable_command_is_refused(self):
-        self.assert_refused("gh pr create --body 'unclosed", "can't be split")
-
     def test_the_template_has_every_section_and_passes_once_filled(self):
         text = TEMPLATE.read_text().replace("Tier: <Low|Medium|High>", "Tier: Medium")
         filled = re.sub(r"<[^>\n]*>", "x", text)
         self.assert_passes(f"gh pr create -F {self.body_file(filled)}")
-        for name in ("Summary", "Testing", "Risk", "Review", "How to revert"):
+        for name in SECTIONS:
             self.assertIn(f"## {name}\n", text)
 
 

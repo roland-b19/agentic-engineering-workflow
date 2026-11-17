@@ -45,7 +45,7 @@ When you fix a finding, search the whole change for the same pattern and fix eve
 1. Copy `.claude/skills/merge-branch/assets/pr-body.md` to `.pr-body.md` in the worktree's top folder (`git rev-parse --show-toplevel`; git ignores it) and fill every `<...>`:
    - Testing: each command you ran and its exact result.
    - Risk: `Tier: <tier>` and the tier script's reason lines (or its error, at High).
-   - Review: one proof-table row per part of the change, then one findings-table row per finding (or "No findings."), then the rounds run, such as "2 rounds: /code-review high, /security-review".
+   - Review: one proof-table row per part of the change, then one findings-table row per finding (or "No findings."), then the rounds run.
 2. Print the file's absolute path; merge-branch passes it to `gh pr create --body-file` and `gh pr edit --body-file`. A hook refuses a body with a missing section, no proof table, or a tier below the computed one.
 
 ## 6. Learning loop

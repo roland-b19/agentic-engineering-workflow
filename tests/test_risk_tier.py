@@ -37,9 +37,7 @@ class TierRepoCase(RepoCase):
     def on_main(self, text):
         """Commit a conventions page on main and push it, then come back to the feature branch."""
         self.git(self.main, "switch", "-q", "main")
-        self.set_page(text)
-        self.git(self.main, "commit", "-qam", "page")
-        self.git(self.main, "push", "-q", "origin", "main")
+        self.land_on_main(CONVENTIONS, text)
         self.git(self.main, "switch", "-q", "feature")
 
     def commit(self, *names):
@@ -48,12 +46,12 @@ class TierRepoCase(RepoCase):
         self.git(self.main, "add", ".")
         self.git(self.main, "commit", "-qm", "change")
 
-    def run_script(self, cwd=None, *args):
+    def run_script(self, *args, cwd=None):
         return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=cwd or self.main,
                               capture_output=True, text=True)
 
     def tier(self, cwd=None):
-        r = self.run_script(cwd)
+        r = self.run_script(cwd=cwd)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.split("\n")[0], r.stdout
 
@@ -144,7 +142,7 @@ class RiskTierTest(TierRepoCase):
 
     def test_an_explicit_target(self):
         self.commit("src/main.py")
-        r = self.run_script(None, "main")
+        r = self.run_script("main")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(r.stdout.startswith("Medium\n"))
 

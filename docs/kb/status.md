@@ -28,6 +28,7 @@ More stages may be added as the research goes on.
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6) and takes the research in with change-decision (D-040).
 - Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)? Does Claude reach for kb_search when INDEX names no page, and do its top 5 hold the answer (D-042)? Plan one feature with plan-feature: does review-plan find real gaps, and can a new session build from the plan page alone (D-045)?
 - After this change merges and local main is updated, confirm in a new session that the guard hook fires: an edit in the main folder is refused, and a start_session brief without `Owns:` is refused in the desktop app (the MCP tool matcher is untested there).
+- Once no branch from before the decisions split (D-059) is open, drop the lone `decisions.md` read from kb_check's `is_decision_file`.
 
 ## Open questions
 - How to package everything as the setup skill (D-002). To be decided near the end of the project. The user will use the workflow in other projects only once it's finished. Until then, everything lives in this repo as project-level files. Known requirements:

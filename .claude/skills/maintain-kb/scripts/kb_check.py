@@ -22,7 +22,8 @@ from pathlib import Path
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
-# COMMENT, DECISION and is_decision_file are also used by merge-branch/scripts/renumber_decisions.py; COMMENT, EXEMPT and frontmatter by kb_search.py;
+# COMMENT, DECISION and is_decision_file are also used by merge-branch/scripts/renumber_decisions.py;
+# COMMENT, EXEMPT and frontmatter by kb_search.py;
 # COMMENT, FENCE and INLINE_CODE by plan-feature/scripts/check_plan.py.
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 DECISION = re.compile(r"^## D-(\d+):", re.M)

@@ -24,7 +24,7 @@ from pathlib import Path
 # The changed-path listing is overlap's, so the tier and the overlap report read a change the same way.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "merge-branch/scripts"))
 sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folder
-from overlap import committed, default_target, git, uncommitted  # noqa: E402
+from overlap import NoTarget, changed, git, resolve  # noqa: E402
 
 CONVENTIONS = "docs/kb/conventions.md"
 ENTRY = "- **Risk tiers:**"
@@ -58,7 +58,8 @@ def glob_pattern(glob):
 
 
 def parse_entry(text):
-    """{"Low": [globs], "High": [globs]} from the page's "Risk tiers" entry, or None when it has none."""
+    """{"Low": [(glob, regex)], "High": [(glob, regex)]} from the page's "Risk tiers" entry, or None
+    when it has none."""
     lines = text.split("\n")
     start = next((i for i, line in enumerate(lines) if line.startswith(ENTRY)), None)
     if start is None:
@@ -69,7 +70,7 @@ def parse_entry(text):
             break
         for tier in TIERS:
             if line.strip().startswith(f"- **{tier}:**"):
-                lists[tier] = re.findall(r"`([^`]+)`", line)
+                lists[tier] = [(g, glob_pattern(g)) for g in re.findall(r"`([^`]+)`", line)]
     missing = [tier for tier in TIERS if tier not in lists]
     if missing:
         raise TierError(f"the Risk tiers entry in {CONVENTIONS} has no {' or '.join(missing)} line")
@@ -88,33 +89,32 @@ def tier_lists(root, target):
 
 
 def first_match(path, globs):
-    return next((g for g in globs if glob_pattern(g).match(path)), None)
+    return next((g for g, regex in globs if regex.match(path)), None)
 
 
 def classify(paths, lists):
     """(tier, reason lines) for the changed paths."""
+    if not paths:
+        return "Low", ["Low: no changed files"]
     high = [(p, g) for p in paths if (g := first_match(p, lists["High"]))]
     if high:
         return "High", [f"High: {p} matches {g}" for p, g in high]
-    medium = [p for p in paths if not first_match(p, lists["Low"])]
+    low = {p: first_match(p, lists["Low"]) for p in paths}
+    medium = [p for p, g in low.items() if not g]
     if medium:
         return "Medium", [f"Medium: {p} is in no list" for p in medium]
-    if not paths:
-        return "Low", ["Low: no changed files"]
-    return "Low", [f"Low: {p} matches {first_match(p, lists['Low'])}" for p in paths]
+    return "Low", [f"Low: {p} matches {g}" for p, g in low.items()]
 
 
 def compute(cwd, target=None):
     """(tier, reason lines) for the change in cwd's work tree; raises TierError."""
-    root = (git(cwd, "rev-parse", "--show-toplevel") or "").strip()
-    if not root:
-        raise TierError("not in a git work tree")
-    target = target or default_target(root)
-    if not target or git(root, "rev-parse", "--verify", "--quiet", target) is None:
-        raise TierError(f"no target branch found ({target or 'origin/HEAD is not set'})")
-    if git(root, "merge-base", target, "HEAD") is None:
+    try:
+        root, target = resolve(cwd, target)
+    except NoTarget as e:
+        raise TierError(str(e)) from None
+    if git(root, "merge-base", target, "HEAD") is None:  # committed() would read this as "no commits"
         raise TierError(f"no merge-base between {target} and HEAD")
-    paths = sorted(committed(root, target) | uncommitted(root))
+    paths = sorted(changed(root, target))
     return classify(paths, tier_lists(root, target))
 
 

@@ -11,20 +11,23 @@ Checks every `gh pr create`, and every `gh pr edit` that sets a body, in the com
   or with one of them empty;
 - a Review section with no table header row naming both Proof and Confidence;
 - a Risk section without `Tier: Low|Medium|High`, or with a tier below the one risk_tier.py computes.
-When risk_tier.py can't compute a tier, the tier comparison is skipped. A command it can't split while
+When risk_tier.py can't compute a tier, the tier comparison is skipped. Only the `gh pr` path imports
+more than the standard minimum, because the hook runs on every Bash call. A command it can't split while
 it holds `gh pr create` or `gh pr edit` is refused with the same advice. On any other error of its
 own, the hook stays out of the way (exit 0).
 """
+import functools
 import json
 import os
 import re
-import shlex
-import subprocess
 import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "../../plan-feature/scripts")]  # risk_tier, check_plan
+sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folders
 
 SECTIONS = ("Summary", "Testing", "Risk", "Review", "How to revert")
 TIERS = ("Low", "Medium", "High")
-RISK_TIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "risk_tier.py")
 FILL = {"--fill", "--fill-first", "--fill-verbose", "-f"}
 USE_FILE = ("write the body with review-change from merge-branch's assets/pr-body.md, "
             "then pass it as --body-file <absolute path>")
@@ -32,6 +35,7 @@ USE_FILE = ("write the body with review-change from merge-branch's assets/pr-bod
 
 def commands(command):
     """The argument lists after each `gh pr create` or `gh pr edit`: (verb, args)."""
+    import shlex
     lex = shlex.shlex(command, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     tokens = list(lex)
@@ -62,35 +66,24 @@ def body_flags(args):
             body_file = next(it, "")
         elif arg.startswith("--body-file="):
             body_file = arg[len("--body-file="):]
-        elif arg.startswith("-b") and len(arg) > 2 and not arg.startswith("--"):
+        elif arg.startswith("-b") and len(arg) > 2:
             body = arg[2:]
         elif arg.startswith("-F") and len(arg) > 2:
             body_file = arg[2:]
     return body, body_file, fill
 
 
-def sections(body):
-    """{heading: text} for every `## ` heading in the body."""
-    found, current = {}, None
-    for line in body.split("\n"):
-        if line.startswith("## "):
-            current = line[3:].strip()
-            found[current] = ""
-        elif current is not None:
-            found[current] += line + "\n"
-    return found
-
-
+@functools.lru_cache(maxsize=None)  # one computation for every `gh pr` command in a Bash call
 def computed_tier(cwd):
+    from risk_tier import TierError, compute
     try:
-        r = subprocess.run([sys.executable, RISK_TIER], cwd=cwd, capture_output=True, text=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
+        return compute(cwd)[0]
+    except (TierError, OSError):
         return None
-    tier = r.stdout.split("\n")[0].strip()
-    return tier if r.returncode == 0 and tier in TIERS else None
 
 
 def body_problems(body, cwd):
+    from check_plan import sections
     found = sections(body)
     problems = [f"the body has no `## {name}` section" if name not in found
                 else f"the `## {name}` section is empty" for name in SECTIONS
