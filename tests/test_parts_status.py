@@ -1,0 +1,103 @@
+"""Regression tests for the work split status script (plan-feature/scripts/parts_status.py)."""
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / ".claude/skills/plan-feature/scripts/parts_status.py"
+sys.path.insert(0, str(SCRIPT.parent))
+sys.dont_write_bytecode = True
+from parts_status import belongs, ci_state, report  # noqa: E402
+
+ROWS = [("A", "1", ["src/api/"], []), ("B", "2", ["src/ui/"], ["A"]), ("C", "3", ["docs/"], [])]
+
+
+def pr(number, branch, state="OPEN", rollup=None):
+    return {"number": number, "url": f"https://x/{number}", "state": state,
+            "headRefName": branch, "statusCheckRollup": rollup or []}
+
+
+def check_run(status="COMPLETED", conclusion="SUCCESS"):
+    return {"__typename": "CheckRun", "status": status, "conclusion": conclusion}
+
+
+class BelongsTest(unittest.TestCase):
+    def test_matching_names(self):
+        for branch in ("claude/ps-spike-a-6cc78a",  # the desktop app's form, seen in the plan's spike
+                       "origin/claude/ps-spike-a-6cc78a", "worktree-ps-spike-a", "ps-spike-a"):
+            with self.subTest(branch=branch):
+                self.assertTrue(belongs(branch, "ps-spike-a"))
+
+    def test_other_names(self):
+        for branch in ("claude/ps-spike-ab", "claude/x-ps-spike-a", "claude/ps-spike-b-6cc78a", "ps-spike"):
+            with self.subTest(branch=branch):
+                self.assertFalse(belongs(branch, "ps-spike-a"))
+
+
+class CiStateTest(unittest.TestCase):
+    def test_states(self):
+        cases = {
+            "none": [],
+            "pass": [check_run(), check_run(conclusion="SKIPPED"), {"state": "SUCCESS"}],
+            "pending": [check_run(), check_run(status="IN_PROGRESS", conclusion="")],
+            "fail": [check_run(status="IN_PROGRESS", conclusion=""), check_run(conclusion="STARTUP_FAILURE")],
+        }
+        for expected, rollup in cases.items():
+            with self.subTest(expected=expected):
+                self.assertEqual(ci_state(rollup), expected)
+
+    def test_status_contexts_and_unknown_values(self):
+        self.assertEqual(ci_state([{"state": "ERROR"}]), "fail")
+        self.assertEqual(ci_state([{"state": "EXPECTED"}]), "pending")
+        self.assertEqual(ci_state([check_run(conclusion="SOMETHING_NEW")]), "pending")
+
+
+class ReportTest(unittest.TestCase):
+    def test_nothing_started(self):
+        self.assertEqual(report("f", ROWS, [], []), [
+            "A  not started", "B  waiting for A", "C  not started",
+            "Next:", "  start: A, C", "  merge waits for A"])
+
+    def test_parts_under_way(self):
+        prs = [pr(3, "claude/f-a-111", "CLOSED"), pr(5, "claude/f-a-222", rollup=[check_run()])]
+        lines = report("f", ROWS, ["claude/f-c-333", "origin/claude/f-c-333"], prs)
+        self.assertEqual(lines, [
+            "A  PR #5 open, CI pass", "B  waiting for A", "C  in progress (claude/f-c-333)",
+            "Next:", "  merge next: A (#5, CI pass)"])
+
+    def test_merged_part_unblocks_the_next(self):
+        prs = [pr(5, "claude/f-a-222", "MERGED"), pr(6, "worktree-f-c", rollup=[check_run(status="QUEUED")])]
+        self.assertEqual(report("f", ROWS, [], prs), [
+            "A  merged (#5)", "B  not started", "C  PR #6 open, CI pending",
+            "Next:", "  start: B", "  merge waits for B"])
+
+    def test_closed_pr_goes_to_the_user(self):
+        prs = [pr(5, "claude/f-a-222", "MERGED"), pr(7, "claude/f-b-444", "CLOSED")]
+        lines = report("f", ROWS, [], prs)
+        self.assertIn("B  PR #7 closed without merging", lines)
+        self.assertEqual(lines[-3:], ["Next:", "  start: C", "  ask the user: B's PR #7 was closed without merging"])
+
+    def test_all_merged(self):
+        prs = [pr(n, f"claude/f-{p}-1", "MERGED") for n, p in ((1, "a"), (2, "b"), (3, "c"))]
+        self.assertEqual(report("f", ROWS, [], prs)[-2:], ["Next:", "  all parts merged: finish the feature"])
+
+    def test_no_gh(self):
+        lines = report("f", ROWS, ["claude/f-a-1"], None)
+        self.assertEqual(lines, ["A  in progress (claude/f-a-1)", "B  waiting for A", "C  not started",
+                                 "gh failed, so merged parts can't be told apart: no next actions"])
+
+
+class MainTest(unittest.TestCase):
+    def test_page_without_work_split(self):
+        with tempfile.TemporaryDirectory() as d:
+            page = Path(d) / "f.md"
+            page.write_text("# Plan: f\n\n## Steps\n1. [ ] x\n", encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), str(page)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no work split", r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
