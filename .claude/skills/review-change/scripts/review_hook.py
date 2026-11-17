@@ -2,7 +2,8 @@
 """PreToolUse hook on Bash: a pull request body must show its review.
 
 Checks every `gh pr create` (or its alias `gh pr new`), and every `gh pr edit` that sets a body, in the
-command (after `cd x &&`, `;`, `|` or a new line too; heredoc text is skipped). stdin: the hook JSON.
+command (after `cd x &&`, `;`, `|` or a new line too, and with `gh pr` flags such as `-R` before the verb).
+Comments and heredoc text are skipped, as the shell reads them. stdin: the hook JSON.
 Refuses (exit 2, saying what to fix):
 - `gh pr create` with no body flag (`--web` and `--editor` included), or with `--fill`, `--fill-first`,
   `--fill-verbose` or `-f`;
@@ -33,24 +34,64 @@ SECTIONS = ("Summary", "Testing", "Risk", "Review", "How to revert")
 TIERS = ("Low", "Medium", "High")
 VERBS = {"create": "create", "new": "create", "edit": "edit"}  # `gh pr new` is gh's alias for create
 FILL = {"--fill", "--fill-first", "--fill-verbose", "-f"}
+REPO = {"-R", "--repo"}  # the one `gh pr` flag that takes a value
 SEPARATORS = "();<>|&\n"
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+HEREDOC = re.compile(r"<<(-?)[ \t]*(['\"]?)\\?([A-Za-z_][A-Za-z0-9_]*)\2")
 USE_FILE = ("write the body with review-change from merge-branch's assets/pr-body.md, "
             "then pass it as --body-file <absolute path>")
 
 
-def without_heredocs(command):
-    """The command with each heredoc's text lines removed: they are data, not commands."""
-    lines, kept, end = command.split("\n"), [], None
-    for line in lines:
-        if end is not None:
-            if line.strip() == end:
-                end = None
+def shell_text(command):
+    """The command as the shell reads its commands: continued lines joined, comments and heredoc text
+    dropped (they are data). It tracks quotes, so a `<<` inside quotes, or a here-string `<<<`, starts no
+    heredoc, and a heredoc ends only on a line that is exactly its word (`<<-`: after leading tabs)."""
+    out, i, quote, heredocs = [], 0, None, []
+    while i < len(command):
+        c = command[i]
+        if command.startswith("\\\n", i) and quote != "'":  # a line continuation
+            i += 2
             continue
-        kept.append(line)
-        match = HEREDOC.search(line)
-        end = match.group(2) if match else None
-    return "\n".join(kept)
+        if quote:
+            if c == "\\" and quote == '"':
+                out.append(command[i:i + 2])
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+        elif c == "\\":
+            out.append(command[i:i + 2])
+            i += 2
+            continue
+        elif c in "'\"":
+            quote = c
+        elif c == "#" and (i == 0 or command[i - 1] in " \t\n;&|()"):
+            end = command.find("\n", i)
+            i = len(command) if end < 0 else end
+            continue
+        elif command.startswith("<<<", i):
+            out.append("<<<")
+            i += 3
+            continue
+        elif match := HEREDOC.match(command, i):
+            heredocs.append((match.group(3), match.group(1)))
+            out.append(match.group(0))
+            i = match.end()
+            continue
+        elif c == "\n" and heredocs:
+            out.append(c)
+            i += 1
+            for word, dash in heredocs:  # their texts follow one after another
+                while i < len(command):
+                    end = command.find("\n", i)
+                    end = len(command) if end < 0 else end
+                    line, i = command[i:end], end + 1
+                    if (line.lstrip("\t") if dash else line) == word:
+                        break
+            heredocs = []
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def is_separator(token):
@@ -60,21 +101,26 @@ def is_separator(token):
 def commands(command):
     """(verb, args, folder) for each `gh pr create|new|edit`: folder is the last `cd <path>` before it, or ""."""
     import shlex
-    lex = shlex.shlex(without_heredocs(command), posix=True, punctuation_chars=SEPARATORS)
+    lex = shlex.shlex(shell_text(command), posix=True, punctuation_chars=SEPARATORS)
     lex.whitespace, lex.whitespace_split = " \t\r", True  # a new line ends a command, as `;` does
+    lex.commenters = ""  # shell_text dropped the comments; a `#` inside a word stays
     tokens = list(lex)
     found, folder = [], ""
     for i, token in enumerate(tokens):
         starts = i == 0 or is_separator(tokens[i - 1])
         if starts and token == "cd" and i + 1 < len(tokens) and not is_separator(tokens[i + 1]):
             folder = os.path.join(folder, os.path.expanduser(tokens[i + 1]))
-        elif tokens[i:i + 2] == ["gh", "pr"] and i + 2 < len(tokens) and tokens[i + 2] in VERBS:
-            args = []
-            for arg in tokens[i + 3:]:
-                if is_separator(arg):
-                    break
-                args.append(arg)
-            found.append((VERBS[tokens[i + 2]], args, folder))
+        elif tokens[i:i + 2] == ["gh", "pr"]:
+            j = i + 2
+            while j < len(tokens) and tokens[j].startswith("-") and not is_separator(tokens[j]):
+                j += 2 if tokens[j] in REPO else 1  # `gh pr -R owner/repo create` works too
+            if j < len(tokens) and tokens[j] in VERBS:
+                args = []
+                for arg in tokens[j + 1:]:
+                    if is_separator(arg):
+                        break
+                    args.append(arg)
+                found.append((VERBS[tokens[j]], args, folder))
     return found
 
 
@@ -157,7 +203,7 @@ def main():
     if data.get("tool_name") != "Bash":
         return 0
     command = data.get("tool_input", {}).get("command", "")
-    if not re.search(r"\bgh\s+pr\s+(create|new|edit)\b", command):
+    if not re.search(r"\bgh\s+pr\b", command) or not re.search(r"\b(create|new|edit)\b", command):
         return 0
     cwd = data.get("cwd") or os.getcwd()
     try:

@@ -90,6 +90,17 @@ class HookCommandTest(HookCase, unittest.TestCase):
         self.assert_passes("git commit -F - <<'EOF'\nDon't let gh pr create --fill run\nEOF\ngit push")
         self.assert_passes("cat > notes.md <<-EOF\n\tgh pr new --web\n\tEOF")
 
+    def test_here_strings_quoted_heredoc_marks_and_comments_hide_no_command(self):
+        self.assert_refused("true <<<EOF\ngh pr create --fill", "--fill")
+        self.assert_refused('git commit -m "use <<EOF"\ngh pr create --fill', "--fill")
+        self.assert_refused("echo hi # don't use <<EOF\ngh pr create --fill", "--fill")
+        self.assert_refused("cat <<A <<-B\nx\nA\n\tB\ngh pr create --fill", "--fill")
+        self.assert_passes("git commit -F - <<\\EOF\nit's gh pr create --fill\n  EOF\nEOF\ngit push")
+
+    def test_flags_before_the_verb_are_read(self):
+        self.assert_refused("gh pr -R owner/repo create --fill", "--fill")
+        self.assert_refused("gh pr --repo=owner/repo new --web", "has no body")
+
     def test_an_unsplittable_command_is_refused(self):
         self.assert_refused("gh pr create --body 'unclosed", "can't be split")
 
@@ -146,8 +157,9 @@ class ReviewHookTest(HookCase, TierRepoCase):
         self.assert_refused(f"cd {self.main} && gh pr create -F {low}", "computes Medium")
         self.assert_refused(f"cd main\ngh pr create -F {low}", "computes Medium")
 
-    def test_a_new_line_ends_the_command(self):
+    def test_a_new_line_ends_the_command_but_a_continued_line_doesnt(self):
         self.assert_passes(f"gh pr create -F {self.body_file(body())}\nrm -f stale.txt")
+        self.assert_passes(f"gh pr create --title t \\\n  --body-file {self.body_file(body())}")
 
     def test_edit_is_checked_when_it_sets_a_body(self):
         self.assert_refused(f"gh pr edit 12 --body-file {self.body_file(body(drop='Risk'))}", "no `## Risk`")
