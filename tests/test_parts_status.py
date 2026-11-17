@@ -4,12 +4,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / ".claude/skills/plan-feature/scripts/parts_status.py"
 sys.path.insert(0, str(SCRIPT.parent))
 sys.dont_write_bytecode = True
-from parts_status import belongs, ci_state, list_branches, report  # noqa: E402
+import parts_status  # noqa: E402
+from parts_status import belongs, ci_state, list_branches, list_prs, report  # noqa: E402
 from test_overlap import RepoCase  # noqa: E402
 
 ROWS = [("A", ["src/api/"], []), ("B", ["src/ui/"], ["A"]), ("C", ["docs/"], [])]
@@ -79,6 +81,12 @@ class ReportTest(unittest.TestCase):
         self.assertIn("B  PR #7 closed without merging", lines)
         self.assertEqual(lines[-3:], ["Next:", "  start: C", "  ask the user: B's PR #7 was closed without merging"])
 
+    def test_restarted_part_leaves_its_closed_pr(self):
+        prs = [pr(5, "claude/f-a-222", "MERGED"), pr(7, "claude/f-b-444", "CLOSED")]
+        lines = report("f", ROWS, ["claude/f-b-444", "claude/f-b-555", "origin/claude/f-b-444"], prs)
+        self.assertIn("B  in progress (claude/f-b-555)", lines)
+        self.assertNotIn("closed without merging", "\n".join(lines))
+
     def test_all_merged(self):
         prs = [pr(n, f"claude/f-{p}-1", "MERGED") for n, p in ((1, "a"), (2, "b"), (3, "c"))]
         self.assertEqual(report("f", ROWS, [], prs)[-2:], ["Next:", "  all parts merged: finish the feature"])
@@ -93,6 +101,29 @@ class ListBranchesTest(RepoCase):
     def test_local_first_then_origin_without_head(self):
         self.git(self.main, "branch", "claude/f-a-1")
         self.assertEqual(list_branches(self.main), ["claude/f-a-1", "main", "origin/main"])
+
+
+class ListPrsTest(unittest.TestCase):
+    def run_gh(self, prs, returncode=0, since=None):
+        done = subprocess.CompletedProcess([], returncode, stdout=__import__("json").dumps(prs), stderr="boom")
+        with mock.patch.object(parts_status.subprocess, "run", return_value=done) as run, \
+                mock.patch("sys.stderr"):
+            return list_prs(".", since), run.call_args.args[0]
+
+    def test_prs_since_the_approval_date(self):
+        prs, cmd = self.run_gh([pr(1, "claude/f-a-1")], since="2026-11-17")
+        self.assertEqual(prs, [pr(1, "claude/f-a-1")])
+        self.assertEqual(cmd[-2:], ["--search", "created:>=2026-11-17"])
+
+    def test_no_date_no_search(self):
+        self.assertNotIn("--search", self.run_gh([])[1])
+
+    def test_gh_error(self):
+        self.assertIsNone(self.run_gh([], returncode=1)[0])
+
+    def test_full_page_counts_as_failure(self):
+        # a full page may have left out an old merged part's PR, which would read as not started
+        self.assertIsNone(self.run_gh([pr(n, "x") for n in range(parts_status.GH_LIMIT)])[0])
 
 
 class MainTest(unittest.TestCase):

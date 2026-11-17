@@ -13,11 +13,11 @@ New worktrees start from the default branch, so a part's session can read the pl
 2. Run merge-branch on the approved plan: the plan page, its decisions and the KB status line. Tell the user that the parts start once they merge this PR.
 3. After the merge, run section 2, Start.
 4. Then build part A in this session, ticking its steps on the plan page as usual. Use a new branch named with its slug: `git switch -c <prefix><feature>-a <target>` in this session's folder. If merge-branch's cleanup removed the folder, use EnterWorktree with name `<feature>-a` instead.
-5. When a part stops on a design choice the plan doesn't settle, settle it with the user (SKILL.md step 3). Change the plan page on this session's current branch. If this session has no branch, make a new `<prefix><feature>-plan` branch with its own PR. Then tell the part to go on, quoting the user's approval.
+5. When a part stops on a design choice the plan doesn't settle, settle it with the user (SKILL.md step 3). Change the plan page on this session's current branch. If this session has no branch, make a new `<prefix><feature>-plan` branch with its own PR. Then tell the part to go on, quoting the user's approval and the change. Parts start from the default branch, so until that branch merges, quote the change in the brief of every part that starts too.
 
 ## 2. Start
 1. Run the status script. Its `start:` line lists the parts that can start now: their needed parts are merged, and they have no branch and no PR.
-2. For each listed part other than A, fill `.claude/skills/plan-feature/assets/brief.md`: the plan page's path, the part's letter, steps and `Owns` cell, and its slug. Keep its first line, `Owns: ...`, unchanged: the guard hook refuses a brief without it.
+2. For each listed part other than A, fill `.claude/skills/plan-feature/assets/brief.md`: the plan page's path, the part's letter, steps and `Owns` cell, and its slug. Add, quoted, any plan change not yet on the default branch (section 1, item 5). Keep its first line, `Owns: ...`, unchanged: the guard hook refuses a brief without it.
 3. **When the host has a `start_session` tool (the Claude desktop app):** call it once per part. Use:
    - `context: fresh` and `use_worktree: true`;
    - `branch_name` and `name` both set to the slug;

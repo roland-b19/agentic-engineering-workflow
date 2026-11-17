@@ -7,14 +7,18 @@ Reads the plan page's work split. The feature is the page's file name without `.
 is `<feature>-<part letter in lower case>`. A branch belongs to a part when the last segment of its
 name, without a leading `worktree-`, equals the slug or starts with the slug and `-` (so the desktop
 app's `claude/<slug>-<suffix>` and the terminal's `worktree-<slug>` both match).
-Branches come from git (local and `origin`), PRs from `gh pr list`; when a part has several PRs, the
-highest number counts, and a part with a PR shows the PR's state rather than its branch's.
+Branches come from git (local and `origin`), PRs from `gh pr list`, only those created since the
+plan's approval date when its status has one. When a part has several PRs, the highest number counts,
+and a part with a PR shows the PR's state rather than its branch's, except a closed PR when the part
+has another branch, which is a restart.
 Prints one line per part, then `Next:` lines: parts to start, the part to merge next (strictly in
 table order), PRs closed without merging that the user must settle, or that the feature can be
-finished. When `gh` fails, prints the git-only states and no `Next:` lines.
+finished. When `gh` fails, or returns a full page so that older PRs may be missing, prints the
+git-only states and no `Next:` lines.
 Exit code 1 when the page has no work split or the plan check finds errors in it.
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -30,6 +34,8 @@ from overlap import git  # noqa: E402
 FAIL = {"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"}
 PASS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 GH_FIELDS = "number,state,headRefName,statusCheckRollup"
+GH_LIMIT = 500
+APPROVED = re.compile(r"^Status: approved (\d{4}-\d{2}-\d{2})\s*$", re.M)
 
 
 def slug(feature, part):
@@ -64,7 +70,11 @@ def report(feature, rows, branches, prs):
         s = slug(feature, part)
         mine = [p for p in prs or [] if belongs(p["headRefName"], s)]
         pr = max(mine, key=lambda p: p["number"]) if mine else None
-        found[part] = (pr, pr and pr["state"], next((b for b in branches if belongs(b, s)), None))
+        old = pr["headRefName"] if pr and pr["state"] == "CLOSED" else None
+        branch = next((b for b in branches if belongs(b, s) and b.removeprefix("origin/") != old), None)
+        if old and branch:  # the part was restarted on a new branch after its PR was closed
+            pr = None
+        found[part] = (pr, pr and pr["state"], branch)
     merged = {part for part, (_, state, _) in found.items() if state == "MERGED"}
     lines = []
     for part, _, needs in rows:
@@ -108,18 +118,25 @@ def list_branches(cwd):
     return [b for b in out.split() if b != "origin/HEAD"]
 
 
-def list_prs(cwd):
-    """gh's PRs, or None (after a message on stderr) when gh fails."""
+def list_prs(cwd, since=None):
+    """gh's PRs (created on or after `since`, a YYYY-MM-DD date, when given), or None (after a message
+    on stderr) when gh fails or returns a full page, which may leave out a merged part's PR."""
+    cmd = ["gh", "pr", "list", "--state", "all", "--limit", str(GH_LIMIT), "--json", GH_FIELDS]
+    if since:
+        cmd += ["--search", f"created:>={since}"]
     try:
-        r = subprocess.run(["gh", "pr", "list", "--state", "all", "--limit", "200", "--json", GH_FIELDS],
-                           cwd=cwd, capture_output=True, text=True, check=False)
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)
     except OSError as e:
         print(f"gh failed: {e}", file=sys.stderr)
         return None
     if r.returncode != 0:
         print(f"gh failed: {r.stderr.strip()}", file=sys.stderr)
         return None
-    return json.loads(r.stdout)
+    prs = json.loads(r.stdout)
+    if len(prs) >= GH_LIMIT:
+        print(f"gh failed: {GH_LIMIT} PRs or more, so a merged part's PR may be missing", file=sys.stderr)
+        return None
+    return prs
 
 
 def main():
@@ -127,7 +144,8 @@ def main():
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     page = Path(sys.argv[1])
-    split = sections(FENCE.sub("", COMMENT.sub("", page.read_text(encoding="utf-8")))).get("Work split")
+    found = sections(FENCE.sub("", COMMENT.sub("", page.read_text(encoding="utf-8"))))
+    split = found.get("Work split")
     if not split:
         print(f"{page}: no work split", file=sys.stderr)
         return 1
@@ -136,7 +154,9 @@ def main():
         print("\n".join(f"{page}: {e}" for e in errors), file=sys.stderr)
         return 1
     cwd = str(page.resolve().parent)
-    print("\n".join(report(page.stem, split_rows(split), list_branches(cwd), list_prs(cwd))))
+    approved = APPROVED.search(found.get("Approval", ""))
+    prs = list_prs(cwd, approved and approved[1])
+    print("\n".join(report(page.stem, split_rows(split), list_branches(cwd), prs)))
     return 0
 
 
