@@ -14,8 +14,8 @@ sys.path.insert(0, str(ROOT / ".claude/skills/review-change/scripts"))
 sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folder
 from risk_tier import glob_pattern  # noqa: E402
 from test_overlap import RepoCase  # noqa: E402  (its git and write helpers)
+from test_synced_copies import PLACEHOLDER as PLACEHOLDER_STOP  # noqa: E402
 
-PLACEHOLDER_STOP = "<the one check command>"
 MANIFEST = {
     "ship": [".claude/skills/**"],
     "claude_md_sections": ["Golden rules"],

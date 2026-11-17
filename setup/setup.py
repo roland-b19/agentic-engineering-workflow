@@ -29,18 +29,19 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".claude/skills/review-change/scripts"))
+SKILLS = Path(__file__).resolve().parents[1] / ".claude/skills"
+sys.path[:0] = [str(SKILLS / "review-change/scripts"), str(SKILLS / "maintain-kb/scripts")]
 sys.dont_write_bytecode = True  # leave nothing behind in the clone
 from risk_tier import glob_pattern  # noqa: E402  (one glob syntax for the tier lists and the manifest)
+from kb_check import COMMENT, is_decision_file  # noqa: E402  (read decision pages as kb_check does)
 
 MANIFEST = "setup/manifest.json"
 RECORD = ".claude/workflow.json"
 SETTINGS = ".claude/settings.json"
 HOOK_ASSET = re.compile(r"\.claude/skills/[^/]+/assets/hook-settings\.json\Z")
 PLACEHOLDER = re.compile(r"<[^<>\n]+>")  # a part of an asset's command each project fills in
-DECISION = re.compile(r"^## (D-\d+):[ \t]*(.*)$", re.MULTILINE)
-ACTIVE_DECISIONS = re.compile(r"docs/kb/decisions(\.md|/[^/]+\.md)\Z")  # before and after the split by area
-ARCHIVED_DECISIONS = "docs/kb/archive/decisions.md"
+DECISION = re.compile(r"^## (D-\d+):[ \t]*(.*)$", re.MULTILINE)  # kb_check's, plus the title
+ARCHIVED_DECISIONS = "archive/decisions.md"
 
 
 class SetupError(Exception):
@@ -89,6 +90,9 @@ class Source:
 
     def executable(self, path):
         return self.files.get(path, ("",))[0] == "100755"
+
+    def sha(self, path):
+        return self.files.get(path, ("", None))[1]
 
 
 class Run:
@@ -233,10 +237,10 @@ class Settings:
             self.data = json.loads(data) if data is not None else {}
         except json.JSONDecodeError as e:
             raise SetupError(f"{SETTINGS} is not valid JSON: {e}")
-        self.changed = False
+        self.loaded = json.dumps(self.data)
 
     def save(self):
-        if self.changed:
+        if json.dumps(self.data) != self.loaded:
             self.run.write(SETTINGS, json.dumps(self.data, indent=2) + "\n")
 
 
@@ -290,18 +294,20 @@ def install(clone, target):
         elif have != data:
             run.need(f"{path}: the project has a different file; compare it with the clone's copy")
 
-    claude_md = (run.read("CLAUDE.md") or b"").decode() or None
+    claude_md = original = (run.read("CLAUDE.md") or b"").decode() or None
+    source_md = new.text("CLAUDE.md")
     for heading in new.manifest["claude_md_sections"]:
-        block = get_section(new.text("CLAUDE.md"), heading)
+        block = get_section(source_md, heading)
         have = get_section(claude_md, heading)
         if block is None:
             continue
         if have is None:
             claude_md = put_section(claude_md, heading, block)
-            run.write("CLAUDE.md", claude_md)
             run.did(f"added the '{heading}' section to CLAUDE.md")
         elif have.rstrip() != block.rstrip():
             run.need(f"CLAUDE.md: the project's '{heading}' section differs from the workflow's")
+    if claude_md != original:
+        run.write("CLAUDE.md", claude_md)
 
     settings = Settings(run)
     for path in sorted(p for p in new.shipped() if HOOK_ASSET.match(p)):
@@ -313,7 +319,6 @@ def install(clone, target):
         for key, hook in hook_entries(json.loads(text)).items():
             if key not in have:
                 add_hook(settings.data, key, hook)
-                settings.changed = True
                 run.did(f"added hook {describe(key)}")
             elif have[key] != hook:
                 run.need(f"{SETTINGS}: hook {describe(key)} differs from {path}: {json.dumps(have[key])} "
@@ -360,10 +365,10 @@ def three_way(run, what, base, new, have, labels):
 def decisions(src):
     active, archived = {}, {}
     for path in src.files:
-        if ACTIVE_DECISIONS.match(path):
-            active.update(DECISION.findall(src.text(path)))
-    if ARCHIVED_DECISIONS in src.files:
-        archived.update(DECISION.findall(src.text(ARCHIVED_DECISIONS)))
+        rel = path.removeprefix("docs/kb/")
+        if rel != path and is_decision_file(rel):
+            found = DECISION.findall(COMMENT.sub("", src.text(path)))
+            (archived if rel == ARCHIVED_DECISIONS else active).update(found)
     return active, archived
 
 
@@ -410,6 +415,8 @@ def update(clone, target):
     labels = ("project", base.commit[:7], new.commit[:7])
 
     for path in sorted(base_ships | new_ships):
+        if path in base_ships and path in new_ships and base.sha(path) == new.sha(path):
+            continue  # unchanged upstream: whatever the project has stays
         b = base.read(path) if path in base_ships else None
         n = new.read(path) if path in new_ships else None
         have = run.read(path)
@@ -435,10 +442,11 @@ def update(clone, target):
             else:
                 run.need(f"{path}: removed from the workflow, but the project changed it; keep or delete it")
 
-    claude_md = (run.read("CLAUDE.md") or b"").decode() or None
+    claude_md = original = (run.read("CLAUDE.md") or b"").decode() or None
+    base_md, new_md = base.text("CLAUDE.md"), new.text("CLAUDE.md")
     for heading in new.manifest["claude_md_sections"]:
-        b = get_section(base.text("CLAUDE.md"), heading)
-        n = get_section(new.text("CLAUDE.md"), heading)
+        b = get_section(base_md, heading)
+        n = get_section(new_md, heading)
         have = get_section(claude_md, heading)
         what = f"CLAUDE.md '{heading}' section"
         if have is None:
@@ -465,7 +473,7 @@ def update(clone, target):
         if result is not None:
             claude_md = put_section(claude_md, heading, result.decode())
             run.did(f"updated the {what}" if result == n.encode() else f"merged the {what}")
-    if claude_md is not None and claude_md.encode() != (run.read("CLAUDE.md") or b""):
+    if claude_md != original:
         run.write("CLAUDE.md", claude_md)
 
     settings = Settings(run)
@@ -485,12 +493,10 @@ def update(clone, target):
             if key not in ne:
                 if have is not None:
                     set_hook(settings.data, key, None)
-                    settings.changed = True
                     run.did(f"removed hook {describe(key)}")
             elif key not in be:
                 if have is None:
                     add_hook(settings.data, key, ne[key])
-                    settings.changed = True
                     run.did(f"added hook {describe(key)}")
                 elif have != ne[key]:
                     run.need(f"{SETTINGS}: hook {describe(key)} is new in the workflow as {json.dumps(ne[key])}, "
@@ -498,7 +504,6 @@ def update(clone, target):
             elif be[key] != ne[key] and have is not None and have != ne[key]:
                 if have == be[key]:
                     set_hook(settings.data, key, ne[key])
-                    settings.changed = True
                     run.did(f"updated hook {describe(key)}")
                 else:
                     run.need(f"{SETTINGS}: hook {describe(key)} changed in the workflow and in the project: "
@@ -507,7 +512,7 @@ def update(clone, target):
 
     templates = [glob_pattern(g) for g in new.manifest.get("templates", [])]
     changed = [p for p in sorted(base_ships | new_ships)
-               if any(t.match(p) for t in templates) and base.read(p) != new.read(p)]
+               if any(t.match(p) for t in templates) and base.sha(p) != new.sha(p)]
     if changed:
         print("templates changed (apply what fits to the project's files made from them):")
         for p in changed:
