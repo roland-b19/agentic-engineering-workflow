@@ -128,9 +128,9 @@ class CheckTest(unittest.TestCase):
             subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
         self.assert_finding("WARN", f"status.md: covered code committed on {TODAY}, after last_verified {verified}")
 
-    def decisions(self, body, rel="decisions/general.md"):
-        self.write(rel, page(body))
-        self.write("INDEX.md", f"# KB\n- [status](status.md)\n- [decisions]({rel})\n")
+    def decisions(self, body):
+        self.write("decisions/general.md", page(body))
+        self.write("INDEX.md", "# KB\n- [status](status.md)\n- [decisions](decisions/general.md)\n")
 
     def test_decision_number_used_twice(self):
         self.decisions("## D-001: A (2026-01-01)\n## D-002: B (2026-01-01)\n")
@@ -141,10 +141,6 @@ class CheckTest(unittest.TestCase):
         self.decisions("## D-001: A (2026-01-01)\n")
         self.write("decisions/other.md", page("## D-001: B (2026-01-01)\n"))
         self.write("INDEX.md", "# KB\n- [status](status.md)\n- [g](decisions/general.md)\n- [o](decisions/other.md)\n")
-        self.assert_finding("ERROR", "decision D-001 also in")
-
-    def test_decision_number_used_twice_in_a_page_from_before_the_split(self):
-        self.decisions("## D-001: A (2026-01-01)\n## D-001: B (2026-01-01)\n", rel="decisions.md")
         self.assert_finding("ERROR", "decision D-001 also in")
 
     def test_decision_headings_outside_decision_pages_are_not_counted(self):

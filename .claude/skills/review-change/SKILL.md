@@ -46,7 +46,7 @@ When you fix a finding, search the whole change for the same pattern and fix eve
    - Testing: each command you ran and its exact result.
    - Risk: `Tier: <tier>` and the tier script's reason lines (or its error, at High).
    - Review: one proof-table row per part of the change, then one findings-table row per finding (or "No findings."), then the rounds run.
-2. Print the file's absolute path; merge-branch passes it to `gh pr create --body-file` and `gh pr edit --body-file`. A hook refuses a body with a missing or empty section, a `<...>` placeholder left (outside backticks), no proof table, or a tier below the computed one.
+2. Print the file's absolute path; merge-branch passes it to `gh pr create --body-file` and `gh pr edit --body-file`. A hook refuses a body with a missing or empty section, a `<...>` placeholder left (outside backticks; HTML tags such as `<details>` don't count), no proof table, or a tier below the computed one. It also refuses any Bash command that names `gh pr` with create, new or edit and isn't that one plain command (only `cd <absolute path> &&` may come before it; one `--body-file`, short flags written apart, and no `--body`, pipes, `$` or other commands in the same call), so put text that mentions it, such as a commit message, in a file (`git commit -F <file>`).
 
 ## 6. Learning loop
 1. Name the kind of each Important finding from this list, so the same kind is spelled the same way every time: input not checked, error not handled, path or quoting, wrong logic or condition, concurrency or ordering, resource not released, security, missing test, other (with a short label).
@@ -56,4 +56,4 @@ When you fix a finding, search the whole change for the same pattern and fix eve
 ## 7. Verify before reporting
 - Every finding in the table has where, tag, confidence, proof and outcome, and every Important finding is fixed or the user was asked (round 3).
 - The tier in the body is the tier `risk_tier.py` prints now (or High after its error).
-- `python3 .claude/skills/review-change/scripts/review_hook.py` accepts the body: pipe it `{"tool_name": "Bash", "cwd": "<top folder>", "tool_input": {"command": "gh pr create --body-file <absolute path>"}}` and expect exit 0.
+- `python3 .claude/skills/review-change/scripts/review_hook.py` accepts the body: write `{"tool_name": "Bash", "cwd": "<top folder>", "tool_input": {"command": "gh pr create --body-file <absolute path>"}}` to a scratch file with the Write tool, run the script with that file as its stdin (`< <file>`), and expect exit 0. Typed into the Bash command, the JSON would name the PR command, and the hook would refuse it.

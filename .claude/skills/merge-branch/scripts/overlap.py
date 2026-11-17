@@ -28,7 +28,9 @@ class NoTarget(Exception):
 
 
 def git(cwd, *args):
-    r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, check=False)
+    # cwd can be a folder a command `cd`s into: never run a program its git config names (fsmonitor).
+    r = subprocess.run(["git", "-C", cwd, "-c", "core.fsmonitor=false", *args],
+                       capture_output=True, text=True, check=False)
     return r.stdout if r.returncode == 0 else None
 
 
