@@ -238,6 +238,22 @@ class InstallTest(SetupCase):
         self.assertEqual(self.read(".claude/skills/a/SKILL.md"), "a\n")  # the running script's manifest ships it
         self.assertIn("## Golden rules", self.read("CLAUDE.md"))
 
+    def test_a_symbolic_link_out_of_the_project_is_refused(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (self.target / ".claude").mkdir()
+        (self.target / ".claude/skills").symlink_to(outside)
+        r = self.setup("install")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn(".claude/skills/a/SKILL.md leads outside", r.stderr)
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_a_symbolic_link_inside_the_project_is_followed(self):
+        self.write(self.target, "AGENTS.md", "# Project\n")
+        (self.target / "CLAUDE.md").symlink_to("AGENTS.md")
+        self.assertEqual(self.setup("install").returncode, 0)
+        self.assertEqual(self.read("AGENTS.md"), "# Project\n\n## Golden rules\n1. One.\n2. Two.\n")
+
     def test_errors(self):
         plain = self.root / "plain"
         plain.mkdir()
@@ -274,14 +290,18 @@ class UpdateTest(SetupCase):
     def test_changelog(self):
         self.land(7, "Change the a skill", {".claude/skills/a/SKILL.md": "a2\n",
                                             "docs/kb/decisions/foundation.md": "# Foundation\n\n## D-001: First\n\n"
-                                            "## D-003: Third\n",
+                                            "## D-003: Third\n\n<!--\n## D-004: Commented out\n-->\n",
                                             "docs/kb/archive/decisions.md": "# Archive\n\n## D-002: Second\n"})
         self.land(8, "Only docs", {"docs/kb/status.md": "status\n"})
         self.land(9, "Change the golden rules", {"CLAUDE.md": CLAUDE.replace("Two.", "Two, changed.")})
+        self.land(10, "Change only the KB section", {"CLAUDE.md": CLAUDE.replace("Two.", "Two, changed.")
+                                                     .replace("KB.", "KB, changed.")})
         r = self.setup("update")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("  PR #7: Change the a skill\n  PR #9: Change the golden rules\n", r.stdout)
         self.assertNotIn("Only docs", r.stdout)
+        self.assertNotIn("Change only the KB section", r.stdout)
+        self.assertNotIn("D-004", r.stdout)
         self.assertIn("decisions added:\n  D-003: Third\n", r.stdout)
         self.assertIn("decisions superseded or archived:\n  D-002: Second\n", r.stdout)
         self.assertNotIn("D-001", r.stdout)
@@ -333,6 +353,22 @@ class UpdateTest(SetupCase):
         self.assertIn("kept deleted .claude/skills/a/SKILL.md", r.stdout)
         self.assertFalse((self.target / ".claude/skills/a/SKILL.md").exists())
 
+    def test_a_mode_change_upstream(self):
+        (self.src / ".claude/skills/a/scripts/a_hook.py").chmod(0o644)
+        self.land(3, "Not executable")
+        r = self.setup("update")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("made .claude/skills/a/scripts/a_hook.py not executable", r.stdout)
+        self.assertFalse(os.access(self.target / ".claude/skills/a/scripts/a_hook.py", os.X_OK))
+
+    def test_a_section_removed_upstream_and_here(self):
+        self.write(self.target, "CLAUDE.md", "# Project\n")
+        self.land(3, "Drop the golden rules", {"CLAUDE.md": "# Workflow\n\n## Knowledge base\nKB.\n"})
+        r = self.setup("update")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("kept deleted", r.stdout)
+        self.assertEqual(self.read("CLAUDE.md"), "# Project\n")
+
     def test_golden_rules_section_merge(self):
         self.write(self.target, "CLAUDE.md", "# Project\n\n## Golden rules\n1. One.\n2. Two.\n3. Project's.\n\n## Mine\nx\n")
         self.land(3, "Reword rule one", {"CLAUDE.md": CLAUDE.replace("One.", "One, reworded.")})
@@ -352,6 +388,17 @@ class UpdateTest(SetupCase):
         self.assertIn("- .claude/settings.json: .claude/skills/v/assets/hook-settings.json changed and has a "
                       "placeholder", r.stdout)
         self.assertIn(f"  .claude/skills/kb/assets/status.md: git -C {self.src} diff {self.base[:7]} ", r.stdout)
+
+    def test_a_hook_removed_upstream_but_changed_here_is_kept(self):
+        settings = self.settings()
+        settings["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"] = 15
+        self.write(self.target, ".claude/settings.json", json.dumps(settings))
+        self.land(3, "Drop the hook", {".claude/skills/a/assets/hook-settings.json": json.dumps({"hooks": {}})})
+        r = self.setup("update")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("hook PreToolUse [Bash]: python3 a_hook.py was removed from the workflow, but the project "
+                      "changed it", r.stdout)
+        self.assertEqual(self.commands()["python3 a_hook.py"]["timeout"], 15)
 
     def test_a_hook_timeout_changed_upstream(self):
         self.land(3, "Timeout", {".claude/skills/a/assets/hook-settings.json":

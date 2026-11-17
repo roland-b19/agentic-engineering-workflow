@@ -14,8 +14,8 @@ install copies the shipped files, the CLAUDE.md sections, the hook entries witho
 placeholder and the .gitignore lines, and records the clone's repo and commit in
 <target>/.claude/workflow.json. It never overwrites a project file that differs.
 update merges the changes between the recorded commit (base) and the clone's HEAD (new) three ways,
-keeping the project's own changes, and prints a changelog: the PR titles of the merges that touched
-shipped files, and the decisions added and archived.
+keeping the project's own changes, and prints a changelog: the PR titles of the merges that changed
+shipped files or CLAUDE.md sections, and the decisions added and archived.
 
 Prints one line per action, then a `needs you:` list of what the agent must settle with the user.
 Exit code 0 when that list is empty, 1 when it is not, 2 on an error.
@@ -109,7 +109,12 @@ class Run:
         self.needs.append(line)
 
     def path(self, rel):
-        return self.target / rel
+        """The path in the target. A symbolic link may not lead outside it: a project's link must not
+        make the installer write to another place on the machine."""
+        p = self.target / rel
+        if not p.resolve().is_relative_to(self.target):
+            raise SetupError(f"{rel} leads outside {self.target} through a symbolic link; remove the link")
+        return p
 
     def read(self, rel):
         p = self.path(rel)
@@ -120,7 +125,15 @@ class Run:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data if isinstance(data, bytes) else data.encode())
         if executable:
-            p.chmod(p.stat().st_mode | 0o111)
+            self.set_executable(rel, True)
+
+    def executable(self, rel):
+        return bool(self.path(rel).stat().st_mode & 0o100)
+
+    def set_executable(self, rel, flag):
+        p = self.path(rel)
+        mode = p.stat().st_mode
+        p.chmod(mode | 0o111 if flag else mode & ~0o111)
 
     def delete(self, rel):
         p = self.path(rel)
@@ -372,6 +385,13 @@ def decisions(src):
     return active, archived
 
 
+def sections_changed(clone, merge, headings):
+    """Whether the merge changed one of the CLAUDE.md sections that ship."""
+    texts = [git(clone, "show", f"{rev}:CLAUDE.md", check=False) for rev in (f"{merge}^1", merge)]
+    old, now = (r.stdout if r.returncode == 0 else None for r in texts)
+    return any(get_section(old, h) != get_section(now, h) for h in headings)
+
+
 def changelog(clone, base, new, shipped):
     print(f"changelog {base.commit[:7]}..{new.commit[:7]}:")
     out = git(clone, "log", "--first-parent", "--merges", "--reverse", "--format=%H%x00%s%x00%b%x1e",
@@ -379,7 +399,8 @@ def changelog(clone, base, new, shipped):
     for record in filter(None, (r.strip("\n") for r in out.split("\x1e"))):
         sha, subject, body = record.split("\0")
         touched = git(clone, "diff-tree", "-r", "--name-only", "--no-commit-id", f"{sha}^1", sha).stdout.split("\n")
-        if not any(p in shipped or p == "CLAUDE.md" for p in touched):
+        if not any(p in shipped for p in touched) and not (
+                "CLAUDE.md" in touched and sections_changed(clone, sha, new.manifest["claude_md_sections"])):
             continue
         number = re.search(r"#(\d+)", subject)
         title = next((line.strip() for line in body.split("\n") if line.strip()), subject)
@@ -415,7 +436,7 @@ def update(clone, target):
     labels = ("project", base.commit[:7], new.commit[:7])
 
     for path in sorted(base_ships | new_ships):
-        if path in base_ships and path in new_ships and base.sha(path) == new.sha(path):
+        if path in base_ships and path in new_ships and base.files[path] == new.files[path]:
             continue  # unchanged upstream: whatever the project has stays
         b = base.read(path) if path in base_ships else None
         n = new.read(path) if path in new_ships else None
@@ -429,6 +450,10 @@ def update(clone, target):
             if result is not None:
                 run.write(path, result, new.executable(path))
                 run.did(f"updated {path}" if result == n else f"merged {path}")
+            flag = new.executable(path)
+            if base.executable(path) != flag and run.executable(path) != flag:
+                run.set_executable(path, flag)
+                run.did(f"made {path} {'executable' if flag else 'not executable'}")
         elif n is not None:
             if have is None:
                 run.write(path, n, new.executable(path))
@@ -453,7 +478,7 @@ def update(clone, target):
             if b is None and n is not None:
                 claude_md = put_section(claude_md, heading, n)
                 run.did(f"added the {what}")
-            elif b != n:
+            elif n is not None and b != n:
                 run.did(f"kept deleted the {what} (the project deleted it; the workflow changed it)")
             continue
         if n is None:
@@ -491,9 +516,12 @@ def update(clone, target):
         for key in sorted(set(be) | set(ne), key=str):
             have = hook_entries(settings.data).get(key)
             if key not in ne:
-                if have is not None:
+                if have == be[key]:
                     set_hook(settings.data, key, None)
                     run.did(f"removed hook {describe(key)}")
+                elif have is not None:
+                    run.need(f"{SETTINGS}: hook {describe(key)} was removed from the workflow, but the project "
+                             f"changed it to {json.dumps(have)}; keep or delete it")
             elif key not in be:
                 if have is None:
                     add_hook(settings.data, key, ne[key])
