@@ -12,7 +12,7 @@ highest number counts, and a part with a PR shows the PR's state rather than its
 Prints one line per part, then `Next:` lines: parts to start, the part to merge next (strictly in
 table order), PRs closed without merging that the user must settle, or that the feature can be
 finished. When `gh` fails, prints the git-only states and no `Next:` lines.
-Exit code 1 only when the page has no work split.
+Exit code 1 when the page has no work split or the plan check finds errors in it.
 """
 import json
 import subprocess
@@ -24,13 +24,12 @@ sys.path.insert(0, str(HERE))
 # The table is read the way the plan check reads it, and git is called the way merge-branch calls it.
 sys.path.insert(0, str(HERE.parents[1] / "merge-branch/scripts"))
 sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folders
-from check_plan import COMMENT, FENCE, sections, split_rows  # noqa: E402
+from check_plan import COMMENT, FENCE, check_split, sections, split_rows  # noqa: E402
 from overlap import git  # noqa: E402
 
-FAIL_CONCLUSIONS = {"FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"}
-FAIL_STATES = {"FAILURE", "ERROR"}
+FAIL = {"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"}
 PASS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
-GH_FIELDS = "number,url,state,headRefName,statusCheckRollup"
+GH_FIELDS = "number,state,headRefName,statusCheckRollup"
 
 
 def slug(feature, part):
@@ -39,84 +38,74 @@ def slug(feature, part):
 
 def belongs(branch, part_slug):
     """True when the branch name is one of this part's branches."""
-    last = branch.rsplit("/", 1)[-1]
-    last = last[len("worktree-"):] if last.startswith("worktree-") else last
+    last = branch.rsplit("/", 1)[-1].removeprefix("worktree-")
     return last == part_slug or last.startswith(part_slug + "-")
 
 
 def ci_state(rollup):
-    """fail, pending, pass or none, from a PR's statusCheckRollup items."""
+    """fail, pending, pass or none, from a PR's statusCheckRollup items (check runs and status contexts)."""
     if not rollup:
         return "none"
-    states = []
+    states = set()
     for item in rollup:
-        if "conclusion" in item or "status" in item:  # a check run
-            if item.get("status") != "COMPLETED":
-                states.append("pending")
-            else:
-                c = item.get("conclusion") or ""
-                states.append("fail" if c in FAIL_CONCLUSIONS else "pass" if c in PASS else "pending")
-        else:  # a status context
-            s = item.get("state") or ""
-            states.append("fail" if s in FAIL_STATES else "pass" if s in PASS else "pending")
+        value = item.get("conclusion") or item.get("state") or ""
+        if item.get("status", "COMPLETED") != "COMPLETED":  # only check runs have a status
+            states.add("pending")
+        else:
+            states.add("fail" if value in FAIL else "pass" if value in PASS else "pending")
     return "fail" if "fail" in states else "pending" if "pending" in states else "pass"
 
 
 def report(feature, rows, branches, prs):
-    """The output lines. branches: names, local ones first; prs: gh's dicts, or None when gh failed."""
-    lines, merged, info = [], set(), {}
-    for part, _, _, _ in rows:
+    """The output lines. rows: split_rows' parts; branches: names, local ones first;
+    prs: gh's dicts, or None when gh failed."""
+    found = {}  # part -> (its PR or None, its PR's state or None, its first branch or None)
+    for part, _, _ in rows:
         s = slug(feature, part)
-        mine = [p for p in (prs or []) if belongs(p["headRefName"], s)]
+        mine = [p for p in prs or [] if belongs(p["headRefName"], s)]
         pr = max(mine, key=lambda p: p["number"]) if mine else None
-        branch = next((b for b in branches if belongs(b, s)), None)
-        info[part] = (pr, branch)
-        if pr and pr["state"] == "MERGED":
-            merged.add(part)
-    for part, _, _, needs in rows:
-        pr, branch = info[part]
-        waiting = [n for n in needs or [] if n not in merged]
-        if pr and pr["state"] == "MERGED":
-            state = f"merged (#{pr['number']})"
-        elif pr and pr["state"] == "OPEN":
-            state = f"PR #{pr['number']} open, CI {ci_state(pr.get('statusCheckRollup'))}"
+        found[part] = (pr, pr and pr["state"], next((b for b in branches if belongs(b, s)), None))
+    merged = {part for part, (_, state, _) in found.items() if state == "MERGED"}
+    lines = []
+    for part, _, needs in rows:
+        pr, state, branch = found[part]
+        waiting = [n for n in needs if n not in merged]
+        if state == "MERGED":
+            text = f"merged (#{pr['number']})"
+        elif state == "OPEN":
+            text = f"PR #{pr['number']} open, CI {ci_state(pr['statusCheckRollup'])}"
         elif pr:
-            state = f"PR #{pr['number']} closed without merging"
+            text = f"PR #{pr['number']} closed without merging"
         elif branch:
-            state = f"in progress ({branch})"
+            text = f"in progress ({branch})"
         elif waiting:
-            state = f"waiting for {', '.join(waiting)}"
+            text = f"waiting for {', '.join(waiting)}"
         else:
-            state = "not started"
-        lines.append(f"{part}  {state}")
+            text = "not started"
+        lines.append(f"{part}  {text}")
     if prs is None:
-        lines.append("gh failed, so merged parts can't be told apart: no next actions")
-        return lines
-    nxt = []
+        return lines + ["gh failed, so merged parts can't be told apart: no next actions"]
     if len(merged) == len(rows):
-        nxt.append("all parts merged: finish the feature")
-    else:
-        start = [p for p, _, _, needs in rows
-                 if info[p] == (None, None) and all(n in merged for n in needs or [])]
-        if start:
-            nxt.append(f"start: {', '.join(start)}")
-        first = next(p for p, _, _, _ in rows if p not in merged)
-        pr = info[first][0]
-        if pr and pr["state"] == "OPEN":
-            nxt.append(f"merge next: {first} (#{pr['number']}, CI {ci_state(pr.get('statusCheckRollup'))})")
-        elif not (pr and pr["state"] == "CLOSED"):
-            nxt.append(f"merge waits for {first}")
-        nxt += [f"ask the user: {p}'s PR #{pr['number']} was closed without merging"
-                for p, (pr, _) in info.items() if pr and pr["state"] == "CLOSED"]
+        return lines + ["Next:", "  all parts merged: finish the feature"]
+    nxt = []
+    start = [p for p, _, needs in rows if found[p] == (None, None, None) and set(needs) <= merged]
+    if start:
+        nxt.append(f"start: {', '.join(start)}")
+    first = next(p for p, _, _ in rows if p not in merged)
+    pr, state, _ = found[first]
+    if state == "OPEN":
+        nxt.append(f"merge next: {first} (#{pr['number']}, CI {ci_state(pr['statusCheckRollup'])})")
+    elif state != "CLOSED":
+        nxt.append(f"merge waits for {first}")
+    nxt += [f"ask the user: {p}'s PR #{pr['number']} was closed without merging"
+            for p, (pr, state, _) in found.items() if state == "CLOSED"]
     return lines + ["Next:"] + [f"  {n}" for n in nxt]
 
 
 def list_branches(cwd):
-    out = git(cwd, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin") or ""
-    local = [r[len("refs/heads/"):] for r in out.split() if r.startswith("refs/heads/")]
-    remote = [r[len("refs/remotes/"):] for r in out.split()
-              if r.startswith("refs/remotes/") and r != "refs/remotes/origin/HEAD"]
-    return local + remote
+    """Local branch names, then `origin/<name>` ones."""
+    out = git(cwd, "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads", "refs/remotes/origin") or ""
+    return [b for b in out.split() if b != "origin/HEAD"]
 
 
 def list_prs(cwd):
@@ -138,14 +127,16 @@ def main():
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     page = Path(sys.argv[1])
-    text = page.read_text(encoding="utf-8")
-    split = sections(FENCE.sub("", COMMENT.sub("", text))).get("Work split")
-    rows = split_rows(split) if split else []
-    if not rows:
+    split = sections(FENCE.sub("", COMMENT.sub("", page.read_text(encoding="utf-8")))).get("Work split")
+    if not split:
         print(f"{page}: no work split", file=sys.stderr)
         return 1
+    errors = check_split(split)
+    if errors:  # a broken table could make a part look ready to start
+        print("\n".join(f"{page}: {e}" for e in errors), file=sys.stderr)
+        return 1
     cwd = str(page.resolve().parent)
-    print("\n".join(report(page.stem, rows, list_branches(cwd), list_prs(cwd))))
+    print("\n".join(report(page.stem, split_rows(split), list_branches(cwd), list_prs(cwd))))
     return 0
 
 

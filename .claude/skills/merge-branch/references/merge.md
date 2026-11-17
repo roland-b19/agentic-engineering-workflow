@@ -18,7 +18,7 @@ Steps 1–4 are in the merge-branch skill. `<target>`, `<main>`, `<branch>` and 
 Golden rule 2: the branch and its worktree are dead once merged. Remove the local branch with the tool that made it, so that tool's own records stay right:
 - **Branch made in the main folder (step 1.3):** `git branch -d <branch>`.
 - **Worktree entered with EnterWorktree:** call ExitWorktree with `remove`. It deletes the folder and the branch.
-- **Desktop app session:** run `git checkout --detach` in the branch folder, then `git -C <main folder> branch -d <branch>`. Tell the user the session can be archived now; archiving removes its worktree. Skip that line while the session is still running plan-feature's work-split procedure (its parts aren't all merged yet): it is still needed.
+- **Desktop app session:** run `git checkout --detach` in the branch folder, then `git -C <main folder> branch -d <branch>`. Tell the user the session can be archived now; archiving removes its worktree. Skip that line when the session still has work after this merge, such as plan-feature's work-split procedure with parts not yet merged.
 - **`claude --worktree` session in the terminal:** detach and delete the branch as above. Tell the user to choose remove when Claude asks about the worktree on exit.
 
 `git branch -d` accepts a branch merged into its upstream (the remote-tracking ref, still there because step 6 didn't prune) or into the HEAD where it runs. Never use `-D` to get past a refusal without the user's OK: it means some work may be lost.

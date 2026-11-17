@@ -44,7 +44,7 @@ A feature needs a plan when it adds or changes what the product or workflow does
 3. Only on the user's approval in chat, set `Status: approved <today>` on the page and commit. If they ask for changes, go back to step 3 or 4. A plan with a work split then goes to its own PR right away (section 1 of the reference in step 8.1), because the parts' sessions read it from the default branch.
 
 ## 8. Build from the plan
-1. **Work split:** follow `.claude/skills/plan-feature/references/work-split.md`. This session builds part A and starts a session for each other part, in its own worktree, with the brief in `.claude/skills/plan-feature/assets/brief.md`; it tracks the parts with `.claude/skills/plan-feature/scripts/parts_status.py` and merges them in the table's order on the user's word.
+1. **Work split:** follow `.claude/skills/plan-feature/references/work-split.md`: this session builds part A, starts a session for each other part, tracks them and merges them in the table's order on the user's word.
 2. Build the steps in order. For each step, write its tests as the verify skill says, and tick its box (`[x]`) in the same commit as the step.
 3. If a step turns out to need a design choice the plan doesn't settle, stop building it. Settle the choice with the user (step 3), update the plan, and get the user's approval of the change before you go on.
 

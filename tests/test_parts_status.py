@@ -9,14 +9,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / ".claude/skills/plan-feature/scripts/parts_status.py"
 sys.path.insert(0, str(SCRIPT.parent))
 sys.dont_write_bytecode = True
-from parts_status import belongs, ci_state, report  # noqa: E402
+from parts_status import belongs, ci_state, list_branches, report  # noqa: E402
+from test_overlap import RepoCase  # noqa: E402
 
-ROWS = [("A", "1", ["src/api/"], []), ("B", "2", ["src/ui/"], ["A"]), ("C", "3", ["docs/"], [])]
+ROWS = [("A", ["src/api/"], []), ("B", ["src/ui/"], ["A"]), ("C", ["docs/"], [])]
 
 
 def pr(number, branch, state="OPEN", rollup=None):
-    return {"number": number, "url": f"https://x/{number}", "state": state,
-            "headRefName": branch, "statusCheckRollup": rollup or []}
+    return {"number": number, "state": state, "headRefName": branch, "statusCheckRollup": rollup or []}
 
 
 def check_run(status="COMPLETED", conclusion="SUCCESS"):
@@ -89,14 +89,30 @@ class ReportTest(unittest.TestCase):
                                  "gh failed, so merged parts can't be told apart: no next actions"])
 
 
+class ListBranchesTest(RepoCase):
+    def test_local_first_then_origin_without_head(self):
+        self.git(self.main, "branch", "claude/f-a-1")
+        self.assertEqual(list_branches(self.main), ["claude/f-a-1", "main", "origin/main"])
+
+
 class MainTest(unittest.TestCase):
-    def test_page_without_work_split(self):
+    def run_on(self, text):
         with tempfile.TemporaryDirectory() as d:
             page = Path(d) / "f.md"
-            page.write_text("# Plan: f\n\n## Steps\n1. [ ] x\n", encoding="utf-8")
-            r = subprocess.run([sys.executable, str(SCRIPT), str(page)], capture_output=True, text=True)
+            page.write_text(text, encoding="utf-8")
+            return subprocess.run([sys.executable, str(SCRIPT), str(page)], capture_output=True, text=True)
+
+    def test_page_without_work_split(self):
+        r = self.run_on("# Plan: f\n\n## Steps\n1. [ ] x\n")
         self.assertEqual(r.returncode, 1)
         self.assertIn("no work split", r.stderr)
+
+    def test_broken_work_split(self):
+        # B lacks its "needs merged first" column, which would otherwise read as "needs nothing"
+        r = self.run_on("# Plan: f\n\n## Work split\n| Part | Steps | Owns | Needs merged first |\n"
+                        "|---|---|---|---|\n| A | 1 | `a/` | — |\n| B | 2 | `b/` |\n")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("needs 4 columns", r.stderr)
 
 
 if __name__ == "__main__":

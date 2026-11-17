@@ -48,7 +48,7 @@ def owned_overlap(a, b):
 
 
 def split_rows(body):
-    """The work split's parts, in table order, as (part, steps, owned paths, needed parts).
+    """The work split's parts, in table order, as (part, owned paths, needed parts).
 
     A row with fewer than 4 columns gives None for its needed parts."""
     rows = [[c.strip() for c in line.strip().strip("|").split("|")]
@@ -58,7 +58,7 @@ def split_rows(body):
     for row in rows:
         owns = re.findall(r"`([^`]+)`", row[2]) if len(row) > 2 else []
         needs = None if len(row) < 4 else [d.strip() for d in row[3].split(",") if d.strip().lower() not in NO_DEPS]
-        parts.append((row[0], row[1] if len(row) > 1 else "", owns, needs))
+        parts.append((row[0], owns, needs))
     return parts
 
 
@@ -68,7 +68,7 @@ def check_split(body):
     if len(rows) < 2:
         return ["work split has fewer than two parts; remove the section or add parts"]
     errors, parts, claimed = [], set(), []  # claimed: (part, path) for the rows above
-    for part, _, owns, needs in rows:
+    for part, owns, needs in rows:
         if needs is None:
             errors.append(f"work split row '{part}' needs 4 columns: part, steps, owns, needs merged first")
             continue

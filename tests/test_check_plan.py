@@ -152,9 +152,9 @@ class CheckPlanTest(unittest.TestCase):
 
     def test_split_rows(self):
         body = SPLIT.format(rows="| A | 1–2 | `src/api/` | — |\n| B | 3 | `src/ui/`, `tests/ui/` | A, none |\n| C | 4 | `x/` |")
-        self.assertEqual(split_rows(body), [("A", "1–2", ["src/api/"], []),
-                                            ("B", "3", ["src/ui/", "tests/ui/"], ["A"]),
-                                            ("C", "4", ["x/"], None)])
+        self.assertEqual(split_rows(body), [("A", ["src/api/"], []),
+                                            ("B", ["src/ui/", "tests/ui/"], ["A"]),
+                                            ("C", ["x/"], None)])
 
 
 if __name__ == "__main__":
