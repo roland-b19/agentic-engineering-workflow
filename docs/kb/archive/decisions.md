@@ -39,3 +39,13 @@ Superseded and obsolete decisions, in the order they were archived. Each Status 
 - **Why:** both reviews look at code, so on prose they cost tokens and find nothing; the one check command still runs, and kb_check covers the KB. Each finding is fixed or named in the PR body, so none is silently dropped.
 - **Rejected:** both reviews on every change (cost with no findings). Leaving it to judgment (agents would differ, golden rule 1).
 - **Status:** superseded by D-052 and D-053 (2026-11-17)
+
+## D-019: Installed projects get workflow changes through a versioned update mode in the setup skill (2026-11-16)
+- **Why:** agentic engineering keeps changing, so the workflow will too. Each project has its own copy of the skills (D-015), so a change made here doesn't reach it. This repo gets a version number and a changelog, the setup skill records which version it installed in the target project, and its update mode shows what changed since that version and merges it in, keeping the project's own adaptations. The user will use the workflow in other projects only once it's finished, so this is built together with the setup skill, not before.
+- **Rejected:** linking projects to this repo's skills (D-015). Re-running setup to copy everything again (overwrites each project's adaptations, and nothing records what changed).
+- **Status:** superseded by D-071 (2026-11-17)
+
+## D-002: Package the workflow as a setup skill later (2026-11-16)
+- **Why:** one simple install into any new project, adapted to its stack.
+- **Rejected:** copying files by hand (error-prone, and copies drift apart).
+- **Status:** superseded by D-069 (2026-11-17)
