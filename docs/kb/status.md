@@ -13,13 +13,13 @@ last_verified: 2026-11-16
 | Clean project and hand-off readiness | done (D-017); dead-code tools wait for the code review stage |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | principle adopted (D-004); dedicated research not started; the user will come back to it |
-| Requirements and spec | not started |
+| Requirements and spec | per project, nothing in the workflow (D-043) |
 | Planning | started: features are planned in a new session that builds them (D-022); how planning is done is not designed |
-| Implementation | not started |
+| Implementation | nothing to add: it follows a complete plan (D-043) |
 | Testing and verification | done for now (D-033 to D-036); the per-stack setup pages are not yet tried on a real project |
 | Code review | not started |
 | CI and PRs | done (D-026 to D-030); `main` here is protected |
-| Deploy | not started |
+| Deploy | per project: each project makes its own skill with make-skill (D-043) |
 | Parallel agents and sessions | started: writers in git worktrees, each reaching main through a PR (D-026 to D-028); splitting work across agents and orchestration not designed |
 
 More stages may be added as the research goes on.
@@ -29,7 +29,6 @@ More stages may be added as the research goes on.
 - Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)?
 
 ## Open questions
-- How to run long unattended tasks (overnight) without stopping for permissions or input. The user hasn't decided yet.
 - How to package everything as the setup skill (D-002). To be decided near the end of the project. The user will use the workflow in other projects only once it's finished. Until then, everything lives in this repo as project-level files. Known requirements:
   - install every skill into the target project's `.claude/skills/` and every agent into its `.claude/agents/`, so each project can adapt its copies (D-015, D-023)
   - install the golden rules into the target project's `CLAUDE.md`
