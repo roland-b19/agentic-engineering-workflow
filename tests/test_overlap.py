@@ -62,13 +62,12 @@ class OverlapTest(RepoCase):
         monitor = self.root / "monitor.sh"
         monitor.write_text(f"#!/bin/sh\ntouch '{marker}'\n")
         monitor.chmod(0o755)
+        wt = self.worktree("feat")
         self.git(self.main, "config", "core.fsmonitor", str(monitor))
-        self.git(self.main, "status")
+        self.git(wt, "status")
         self.assertTrue(marker.exists(), "plain git should run the fsmonitor, or this test proves nothing")
         marker.unlink()
-        sys.path.insert(0, str(SCRIPT.parent))
-        import overlap
-        self.assertIsNotNone(overlap.git(str(self.main), "status", "--porcelain"))
+        self.run_script(wt)  # runs git status in the worktree and in the main folder
         self.assertFalse(marker.exists())
 
     def test_no_overlap(self):

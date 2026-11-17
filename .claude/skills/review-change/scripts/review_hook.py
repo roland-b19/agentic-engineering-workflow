@@ -25,6 +25,7 @@ import functools
 import json
 import os
 import re
+import shlex
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,7 +64,7 @@ def ansi_c_char(match):
 
 def shell_text(command):
     """The command as the shell reads its commands: continued lines joined, comments and heredoc text
-    dropped (they are data), and each `$'...'` decoded into a double-quoted word. It tracks quotes, so a `<<` inside quotes, in `$((...))` or `((...))`, or a
+    dropped (they are data), and each `$'...'` decoded into a quoted word. It tracks quotes, so a `<<` inside quotes, in `$((...))` or `((...))`, or a
     here-string `<<<`, starts no heredoc, and a heredoc ends only on a line that is exactly its word (`<<-`: after leading tabs)."""
     out, i, quote, heredocs = [], 0, None, []
     while i < len(command):
@@ -82,9 +83,9 @@ def shell_text(command):
             out.append(command[i:i + 2])
             i += 2
             continue
-        elif match := ANSI_C.match(command, i):  # shlex has no `$'...'`; unclosed, it fails to split below
+        elif c == "$" and (match := ANSI_C.match(command, i)):  # shlex has no `$'...'`; unclosed, it fails to split below
             text = ANSI_C_ESCAPE.sub(ansi_c_char, match.group(1))
-            out.append('"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"')
+            out.append(shlex.quote(text))
             i = match.end()
             continue
         elif c in "'\"":
@@ -131,7 +132,6 @@ def is_separator(token):
 
 def commands(command):
     """(verb, args, folder) for each `gh pr create|new|edit`: folder is the last `cd <path>` before it, or ""."""
-    import shlex
     lex = shlex.shlex(shell_text(command), posix=True, punctuation_chars=SEPARATORS)
     lex.whitespace, lex.whitespace_split = " \t\r", True  # a new line ends a command, as `;` does
     lex.commenters = ""  # shell_text dropped the comments; a `#` inside a word stays
