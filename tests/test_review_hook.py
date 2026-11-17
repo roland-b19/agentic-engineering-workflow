@@ -110,8 +110,13 @@ class HookCommandTest(HookCase, unittest.TestCase):
         self.assert_refused("echo $'it\\'s'; gh pr create --fill", "--fill")
         self.assert_refused("gh pr $'create' --fill", "--fill")
         self.assert_refused("gh pr create --body $'## Summary\\nx'", "no `## Testing` section")
-        for nul in ("\\0", "\\x00", "\\u0000", "\\c@"):  # bash ends the string at a NUL
+        for nul in ("\\0", "\\x00"):  # the shell ends the string at a NUL
             self.assert_refused(f"gh pr create --body $'## Summary\\nx{nul}\\n## Testing\\nx'", "no `## Testing` section")
+
+    def test_ansi_c_escapes_the_shells_read_differently_are_refused(self):
+        for escape in ("\\cJ", "\\u000a", "\\U0000000a", "\\x", "\\q"):  # zsh reads `\cJ` as `cJ`, bash as a new line
+            self.assert_refused(f"gh pr create --body $'## Summary\\nx{escape}## Testing\\nx'", "built by the shell")
+        self.assert_refused("echo $'\\q it\\'s'; gh pr create --fill", "--fill")  # still split as one word
 
 
 class ReviewHookTest(HookCase, TierRepoCase):
