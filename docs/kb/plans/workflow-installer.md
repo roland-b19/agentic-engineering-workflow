@@ -12,23 +12,23 @@ The user wants to use this workflow in their other projects, new and existing, a
 ## Scope
 - In: the personal skill's source `setup/install-workflow/SKILL.md` and its install on this machine; `setup/manifest.json`; `setup/setup.py` with `install` and `update`; `setup/SETUP.md`, the procedure for both modes; tests; the High list in maintain-kb's conventions template; the KB pages the change makes wrong.
 - One session builds every step in order (no work split): the steps share `setup/` and `tests/test_setup.py`.
-- Out: a plugin or marketplace (D-060). Copying this repo's `tests/`, `scripts/check.py`, `docs/kb/` or CI file (D-061). A hand-kept version number, `CHANGELOG.md` or release tags (D-062). Changing how the existing setup steps work (maintain-kb init, verify setup, setup-github): the installer follows them as they are. A real install on a throwaway GitHub project: that is the throwaway-project trial on the status page. Checking for updates on a schedule. Anything in `docs/kb/plans/parallel-sessions.md` or the parallel-sessions stage.
+- Out: a plugin or marketplace (D-069). Copying this repo's `tests/`, `scripts/check.py`, `docs/kb/` or CI file (D-070). A hand-kept version number, `CHANGELOG.md` or release tags (D-071). Changing how the existing setup steps work (maintain-kb init, verify setup, setup-github): the installer follows them as they are. A real install on a throwaway GitHub project: that is the throwaway-project trial on the status page. Checking for updates on a schedule. Anything in `docs/kb/plans/parallel-sessions.md` or the parallel-sessions stage.
 
 ## Done criteria
 - [x] Every file `git ls-files` lists in this repo matches exactly one of the manifest's `ship` or `repo_only` globs (the golden rules section stands in for `CLAUDE.md`) — checked by `tests/test_setup.py`
 - [x] `install` into an empty git repo copies the shipped files, writes the golden rules section, the placeholder-free hook entries, the `.gitignore` lines and `.claude/workflow.json`, and running it again changes nothing — checked by `tests/test_setup.py`
 - [x] `install` never overwrites a project file that differs: it lists it under `needs you:` and exits 1 — checked by `tests/test_setup.py`
 - [x] `update` keeps a project's local change to a shipped file while taking the upstream change to another part of it, writes conflict markers and lists the file when both changed the same lines, deletes a file removed upstream only when the project never changed it, adds and removes hook entries as the assets changed, and lists changed templates — checked by `tests/test_setup.py`
-- [x] `update` prints the PR titles of the merges that touched shipped files between the two commits, and the decisions added and superseded — checked by `tests/test_setup.py`, and by hand in step 8: from commit `dab9518` to this branch's last commit, the changelog shows the titles of PRs #11 and #12 among its lines, lists D-051 to D-063 among the added decisions, and lists D-030, D-038, D-019 and D-002 among the superseded or archived
+- [x] `update` prints the PR titles of the merges that touched shipped files between the two commits, and the decisions added and superseded — checked by `tests/test_setup.py`, and by hand in step 8: from commit `dab9518` to this branch's last commit, the changelog shows the titles of PRs #11 and #12 among its lines, lists D-051 to D-072 among the added decisions, and lists D-030, D-038, D-019 and D-002 among the superseded or archived
 - [x] No shipped script leaves a `__pycache__` folder behind when it runs — checked by `tests/test_setup.py`
 - [ ] `~/.claude/skills/install-workflow/SKILL.md` matches `setup/install-workflow/SKILL.md` — checked by `diff` (exit 0) after the user's OK to install it
 - [x] `python3 scripts/check.py` passes — checked by running it
 
 ## Decisions
-- D-060: a thin personal skill points to this repo; the procedure lives versioned in `setup/`
-- D-061: a script copies what the manifest ships; only the workflow ships, the existing setup steps make the rest
-- D-062: the installed version is a commit; updates show a generated changelog and merge three ways (supersedes D-019)
-- D-063: install runs in the main session, in a worktree, ends in a PR, and chains the existing setup steps
+- D-069: a thin personal skill points to this repo; the procedure lives versioned in `setup/`
+- D-070: a script copies what the manifest ships; only the workflow ships, the existing setup steps make the rest
+- D-071: the installed version is a commit; updates show a generated changelog and merge three ways (supersedes D-019)
+- D-072: install runs in the main session, in a worktree, ends in a PR, and chains the existing setup steps
 
 ## Steps
 1. [x] Manifest. `setup/manifest.json`, an object with: `ship`, the globs copied as files (`.claude/skills/**`, `.claude/agents/**`); `claude_md_sections`, the `##` headings of this repo's `CLAUDE.md` copied as sections (`Golden rules`); `gitignore`, the lines a project's `.gitignore` needs (`!.claude/`, `.claude/worktrees/`, `.claude/settings.local.json`, `CLAUDE.local.md`, `.pr-body.md`); `templates`, the shipped files whose content projects copy into their own files, so an update lists them when they change (`.claude/skills/maintain-kb/assets/*.md`, `.claude/skills/merge-branch/references/setup-github.md`, `.claude/skills/verify/assets/hook-settings.json`); `repo_only`, the globs that never ship (`CLAUDE.md`, `docs/**`, `tests/**`, `scripts/**`, `.github/**`, `.claude/settings.json`, `.gitignore`, `.gitattributes`, `setup/**`). Globs follow risk_tier.py's rules (`**/` is zero or more folders, a trailing `**` everything below, `*` and `?` never match `/`); import its matcher rather than writing a second one. — files: `setup/manifest.json` (create); tests: `tests/test_setup.py` (create: every tracked file matches exactly one of `ship` or `repo_only`; every `templates` path is shipped)
@@ -45,9 +45,9 @@ The user wants to use this workflow in their other projects, new and existing, a
 - `docs/kb/architecture.md`: a `setup/` bullet (manifest, script, procedure, personal skill source) and `setup/**` in `covers`.
 - `docs/kb/conventions.md` Gotchas: a new tracked file must match `ship` or `repo_only` in `setup/manifest.json`, or `tests/test_setup.py` fails; a change to `setup/install-workflow/SKILL.md` reaches this machine's personal copy only through the refresh step in `SETUP.md`.
 - `docs/kb/INDEX.md` current state; the log entry.
-- D-019 is archived (done with the decisions); its usages in conventions, D-040 and the status list now point to D-062 or go with the open question. `docs/kb/domain.md`'s product line names the installer (done with the decisions).
-- D-002 is superseded by D-060 and archived, and D-015 points to the installer (done with the decisions).
-- `docs/kb/conventions.md`, One way to do each job: the "Mechanical steps" line names `setup/setup.py` as a second exception to "in the skill's `scripts/` folder" (it belongs to no skill, D-060); and a new line "**Installing or updating the workflow in a project:** the install-workflow personal skill, which follows this repo's `setup/SETUP.md` (D-060 to D-063)."
+- D-019 is archived (done with the decisions); its usages in conventions, D-040 and the status list now point to D-071 or go with the open question. `docs/kb/domain.md`'s product line names the installer (done with the decisions).
+- D-002 is superseded by D-069 and archived, and D-015 points to the installer (done with the decisions).
+- `docs/kb/conventions.md`, One way to do each job: the "Mechanical steps" line names `setup/setup.py` as a second exception to "in the skill's `scripts/` folder" (it belongs to no skill, D-069); and a new line "**Installing or updating the workflow in a project:** the install-workflow personal skill, which follows this repo's `setup/SETUP.md` (D-069 to D-072)."
 - The temp folders of step 8 are deleted at the end of that step.
 
 ## Risks and spikes

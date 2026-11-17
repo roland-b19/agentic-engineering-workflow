@@ -6,7 +6,7 @@ last_verified: 2026-11-17
 # Product and domain
 
 ## Product
-A portable agentic engineering workflow for Claude Code: rules, skills, hooks and a knowledge base that Claude follows by itself, end to end, in any coding project (D-001). It ships through the installer, a personal skill that copies it from this repo into a project and adapts it to the project's stack, and later brings the project up to date (D-060 to D-063).
+A portable agentic engineering workflow for Claude Code: rules, skills, hooks and a knowledge base that Claude follows by itself, end to end, in any coding project (D-001). It ships through the installer, a personal skill that copies it from this repo into a project and adapts it to the project's stack, and later brings the project up to date (D-069 to D-072).
 - **User:** a solo developer who builds the workflow from articles and from studying experienced engineers, and then uses it in their own projects.
 - **Target projects:** coding projects of any stack, so nothing may depend on one language or machine.
 - **Out of scope for now:** team or multi-user features, and paid infrastructure beyond GitHub: the workflow uses GitHub and its Actions, whose branch protection on private repos needs a paid plan (D-051).
