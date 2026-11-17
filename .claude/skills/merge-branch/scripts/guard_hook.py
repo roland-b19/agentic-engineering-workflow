@@ -27,6 +27,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folder
 import overlap  # noqa: E402  (same folder)
 from overlap import git  # noqa: E402
 
