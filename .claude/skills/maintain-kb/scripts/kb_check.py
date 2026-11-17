@@ -6,8 +6,9 @@ Exit code 1 if there are errors.
 
 Checks: INDEX exists and is under its line cap; every page is reachable from
 INDEX; no broken relative links; pages have summary/last_verified frontmatter;
-pages over the size cap (errors); stale last_verified; covered code changed since
-last_verified (git); past log months without a rollup summary; a decision number
+pages over the size cap (errors); stale last_verified; covered code committed after
+last_verified (git); past log months without a rollup summary; a bullet over the
+length cap in the newest log entry; a decision number
 used twice; leftover merge conflict markers; template placeholders such as
 <Title> left in a page's prose; pages under plans/ pass the plan checks of the
 plan-feature skill (its scripts/check_plan.py).
@@ -48,6 +49,7 @@ EXEMPT = ("log", "archive")  # history folders: no frontmatter, need not be inde
 PLANS = "plans"  # feature plan pages, written by the plan-feature skill
 INDEX_MAX, PAGE_MAX = 60, 250  # caps from maintain-kb SKILL.md rule 6
 STALE_DAYS = 60  # a page whose last_verified is older than this many days gets a warning
+LOG_BULLET_MAX = 200  # characters per bullet in a log entry (maintain-kb Update step 4)
 
 
 def is_decision_file(rel):
@@ -181,8 +183,6 @@ def main():
             changed = git(["log", "-1", "--format=%cs", f"--since={since}", "--", *specs], repo)
             if changed:
                 warns.append(f"WARN {rel}: covered code committed on {changed}, after last_verified {lv}; re-verify")
-            if git(["status", "--porcelain", "--", *specs], repo):
-                warns.append(f"WARN {rel}: covered code has uncommitted changes; re-verify")
 
     seen, stack = set(), [index]
     while stack:
@@ -197,9 +197,19 @@ def main():
 
     current_month = today.strftime("%Y-%m")
     log_dir = kb / "log"
-    for p in sorted(log_dir.glob("*.md")) if log_dir.is_dir() else []:
+    months = sorted(log_dir.glob("*.md")) if log_dir.is_dir() else []
+    for p in months:
         if p.stem < current_month and "## Summary" not in p.read_text(encoding="utf-8"):
             warns.append(f"WARN log/{p.name}: past month has no '## Summary'; roll it up (see .claude/skills/maintain-kb/references/lint.md)")
+    if months:
+        # Only the newest entry, the one being written: older entries stay as they were written.
+        entries = [e for e in re.split(r"^## ", months[-1].read_text(encoding="utf-8"), flags=re.M)[1:]
+                   if not e.startswith("Summary")]
+        long = [line for line in (entries[-1].splitlines() if entries else [])
+                if line.lstrip().startswith("- ") and len(line.strip()) > LOG_BULLET_MAX]
+        if long:
+            warns.append(f"WARN log/{months[-1].name}: {len(long)} bullet(s) in the newest entry over "
+                         f"{LOG_BULLET_MAX} characters; keep each to one short line, details go in the decision or PR")
 
     for msg in errors + warns:
         print(msg)

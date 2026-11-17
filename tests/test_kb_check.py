@@ -111,12 +111,27 @@ class CheckTest(unittest.TestCase):
         self.write("log/2000-01.md", "## 2000-01-01 — Entry\n")
         self.assert_finding("WARN", "log/2000-01.md: past month has no '## Summary'")
 
-    def test_uncommitted_covered_code(self):
+    def test_uncommitted_covered_code_is_not_flagged(self):
+        # Work in progress is the normal state; the check flags covered code once it is committed.
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         self.write("status.md", page(extra="covers: src/**\n"))
         (self.root / "src").mkdir()
         (self.root / "src/app.py").write_text("x = 1\n")
-        self.assert_finding("WARN", "status.md: covered code has uncommitted changes")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("WARN", out)
+
+    def test_long_bullet_in_the_newest_log_entry(self):
+        long = "- " + "x" * 199
+        self.write(f"log/{TODAY[:7]}.md", f"# Log\n\n## Old\n{long}\n\n## New\n- short\n  {long}\n")
+        self.assert_finding("WARN", f"log/{TODAY[:7]}.md: 1 bullet(s) in the newest entry over 200 characters")
+
+    def test_long_bullets_in_older_log_entries_are_not_flagged(self):
+        long = "- " + "x" * 199
+        self.write(f"log/{TODAY[:7]}.md", f"# Log\n\n## Old\n{long}\n\n## New\n- {'y' * 198}\n")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("WARN", out)
 
     def test_covered_code_committed_after_last_verified(self):
         verified = (dt.date.today() - dt.timedelta(days=10)).isoformat()
