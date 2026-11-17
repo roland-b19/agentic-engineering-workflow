@@ -23,7 +23,6 @@ Exit code 0 when that list is empty, 1 when it is not, 2 on an error.
 import argparse
 import datetime
 import json
-import os
 import re
 import subprocess
 import sys

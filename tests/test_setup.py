@@ -13,6 +13,7 @@ SETUP = ROOT / "setup/setup.py"
 sys.path.insert(0, str(ROOT / ".claude/skills/review-change/scripts"))
 sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folder
 from risk_tier import glob_pattern  # noqa: E402
+from test_overlap import RepoCase  # noqa: E402  (its git and write helpers)
 
 PLACEHOLDER_STOP = "<the one check command>"
 MANIFEST = {
@@ -81,8 +82,9 @@ class ManifestTest(unittest.TestCase):
                                     "before sys.dont_write_bytecode = True")
 
 
-class SetupCase(unittest.TestCase):
-    """A workflow repo (src) with one commit, and an empty project (target) with one commit."""
+class SetupCase(RepoCase):
+    """A workflow repo (src) with one commit, and an empty project (target) with one commit; RepoCase's
+    origin and main folder are not made."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -118,14 +120,6 @@ class SetupCase(unittest.TestCase):
         self.write(self.src, ".claude/skills/a/scripts/a_hook.py", "print('hook')\n")
         (self.src / ".claude/skills/a/scripts/a_hook.py").chmod(0o755)
         return self.commit(self.src, "init")
-
-    def git(self, cwd, *args):
-        return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True).stdout
-
-    def write(self, cwd, name, text):
-        path = Path(cwd) / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
 
     def read(self, name):
         return (self.target / name).read_text()
