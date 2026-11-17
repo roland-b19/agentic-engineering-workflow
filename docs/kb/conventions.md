@@ -9,6 +9,7 @@ last_verified: 2026-11-17
 - The user brings research (articles, experienced engineers) through the chat, and we turn it into workflow pieces.
 - When asked for options, give 2–3, each with strengths and tradeoffs, and a recommendation. Do your own research rather than agreeing with the user's first idea.
 - Don't build a topic until the user says their questions on it are done.
+- **When the user is away:** after the user says they are away or asleep, don't wait, ask questions or ask permission until they are back. At each choice take the option you would recommend, keep going, and list the choices made in the PR body and the KB log. The user's away message can allow what normally needs their word, such as merging; the safety limits still hold (D-049).
 
 ## Design principles for workflow pieces
 - **Portable:** nothing is tied to one stack or machine. Stack-specific parts are optional add-ons, because target projects are coding projects of all kinds.

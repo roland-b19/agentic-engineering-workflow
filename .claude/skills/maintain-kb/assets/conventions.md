@@ -7,6 +7,7 @@ last_verified: <YYYY-MM-DD>
 
 ## Working together
 <The user's working preferences: how they want options presented, what needs their word first.>
+- **When the user is away:** after the user says they are away or asleep, don't wait, ask questions or ask permission until they are back. At each choice take the option you would recommend, keep going, and list the choices made in the PR body and the KB log. The user's away message can allow what normally needs their word, such as merging; the safety limits still hold.
 
 ## One way to do each job
 <One bullet per job: the project's one way to do it (golden rule 1).>
