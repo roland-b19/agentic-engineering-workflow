@@ -231,13 +231,13 @@ class InstallTest(SetupCase):
         self.assertEqual(self.read(".claude/skills/a/SKILL.md"), "a\n")
         self.assertFalse((self.target / ".claude/skills/a/extra.md").exists())
 
-    def test_a_source_commit_without_a_manifest(self):
+    def test_a_source_commit_without_a_manifest_is_refused(self):
         self.git(self.src, "rm", "-q", "setup/manifest.json")
         self.commit(self.src, "no manifest")
         r = self.setup("install")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(self.read(".claude/skills/a/SKILL.md"), "a\n")  # the running script's manifest ships it
-        self.assertIn("## Golden rules", self.read("CLAUDE.md"))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("has no setup/manifest.json", r.stderr)
+        self.assertFalse((self.target / ".claude/skills/a/SKILL.md").exists())
 
     def test_a_symbolic_link_out_of_the_project_is_refused(self):
         outside = self.root / "outside"
@@ -514,30 +514,6 @@ class StateTableTest(SetupCase):
                         self.assertNotIn(token, needs)
                     else:
                         self.assertTrue(have == p or token in needs, f"{token} is {have!r} with no needs-you line")
-
-
-class OldBaseTest(SetupCase):
-    """A base from before the installer and the decisions split: one decisions page, no manifest."""
-
-    def base_files(self):
-        files = super().base_files()
-        del files["setup/manifest.json"], files["docs/kb/decisions/foundation.md"], files["docs/kb/archive/decisions.md"]
-        return files | {"docs/kb/decisions.md": "# Decisions\n\n## D-001: First\n\n## D-002: Second\n"}
-
-    def test_update_from_an_old_base(self):
-        r = self.setup("install")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.git(self.src, "rm", "-q", "docs/kb/decisions.md")
-        self.land(4, "Split decisions, add the manifest", {
-            "setup/manifest.json": json.dumps(MANIFEST),
-            "docs/kb/decisions/foundation.md": "# Foundation\n\n## D-001: First\n\n## D-003: Third\n",
-            "docs/kb/archive/decisions.md": "# Archive\n\n## D-002: Second\n",
-            ".claude/skills/a/SKILL.md": "a2\n"})
-        r = self.setup("update")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("decisions added:\n  D-003: Third\n", r.stdout)
-        self.assertIn("decisions superseded or archived:\n  D-002: Second\n", r.stdout)
-        self.assertEqual(self.read(".claude/skills/a/SKILL.md"), "a2\n")
 
 
 if __name__ == "__main__":

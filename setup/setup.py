@@ -7,8 +7,7 @@ Usage:
 
 <clone> is a clone of the workflow repo; <target> is the project's top folder, a git repo.
 Everything comes from the clone's commits through git, never its working folder, so local files
-(such as __pycache__) stay out. What ships is in setup/manifest.json at that commit; a commit from
-before the installer has none, so the manifest next to this script stands in.
+(such as __pycache__) stay out. What ships is in setup/manifest.json at that commit.
 
 install copies the shipped files, the CLAUDE.md sections, the hook entries without a `<...>`
 placeholder and the .gitignore lines, and records the clone's repo and commit in
@@ -42,7 +41,6 @@ HOOK_ASSET = re.compile(r"\.claude/skills/[^/]+/assets/hook-settings\.json\Z")
 PLACEHOLDER = re.compile(r"<[^<>\n]+>")  # a part of an asset's command each project fills in
 DECISION = re.compile(r"^## (D-\d+):[ \t]*(.*)$", re.MULTILINE)  # kb_check's, plus the title
 ARCHIVED_DECISIONS = "archive/decisions.md"
-OLD_DECISIONS = "decisions.md"  # the single decisions page a KB had before it was split by area
 
 
 class SetupError(Exception):
@@ -70,9 +68,9 @@ class Source:
             if kind == "blob":
                 self.files[path] = (mode, sha)
         own = self.read(MANIFEST)
-        self.has_manifest = own is not None
-        text = own.decode() if own is not None else (Path(__file__).resolve().parent / "manifest.json").read_text()
-        self.manifest = json.loads(text)
+        if own is None:
+            raise SetupError(f"commit {commit[:7]} has no {MANIFEST}: it is from before the installer")
+        self.manifest = json.loads(own)
 
     def read(self, path):
         """The file's bytes at this commit, or None."""
@@ -84,9 +82,9 @@ class Source:
         data = self.read(path)
         return None if data is None else data.decode()
 
-    def shipped(self, manifest=None):
-        """The paths this commit ships, by its own manifest or the one given."""
-        globs = [glob_pattern(g) for g in (manifest or self.manifest)["ship"]]
+    def shipped(self):
+        """The paths this commit ships, by its own manifest."""
+        globs = [glob_pattern(g) for g in self.manifest["ship"]]
         return {p for p in self.files if any(g.match(p) for g in globs)}
 
     def executable(self, path):
@@ -392,7 +390,7 @@ def decisions(src):
     active, archived = {}, {}
     for path in src.files:
         rel = path.removeprefix("docs/kb/")
-        if rel != path and (rel == OLD_DECISIONS or is_decision_file(rel)):
+        if rel != path and is_decision_file(rel):
             found = DECISION.findall(COMMENT.sub("", src.text(path)))
             (archived if rel == ARCHIVED_DECISIONS else active).update(found)
     return active, archived
@@ -444,7 +442,7 @@ def update(clone, target):
         return 0
     new = Source(clone, head)
     base = Source(clone, base_sha.stdout.strip())
-    base_ships = base.shipped(None if base.has_manifest else new.manifest)
+    base_ships = base.shipped()
     new_ships = new.shipped()
     changelog(clone, base, new, base_ships | new_ships)
     labels = ("project", base.commit[:7], new.commit[:7])
