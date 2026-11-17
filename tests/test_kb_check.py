@@ -92,6 +92,21 @@ class CheckTest(unittest.TestCase):
         self.write("archive/status.md", "no frontmatter\n")
         self.assertEqual(self.check()[0], 0)
 
+    def test_plan_pages_get_the_plan_checks(self):
+        self.write("INDEX.md", "# KB\n- [status](status.md)\n- [plan](plans/export.md)\n")
+        self.write("plans/export.md", page("## Goal\nExport data.\n"))
+        self.assert_finding("ERROR", "plans/export.md: missing section '## Scope'")
+
+    def test_plan_pages_without_plan_feature(self):
+        alone = self.root / ".claude/skills/maintain-kb/scripts/kb_check.py"  # a copy with no plan-feature beside it
+        alone.parent.mkdir(parents=True)
+        alone.write_text(CHECK.read_text())
+        self.write("INDEX.md", "# KB\n- [status](status.md)\n- [plan](plans/export.md)\n")
+        self.write("plans/export.md", page())
+        r = subprocess.run([sys.executable, str(alone), str(self.kb)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("plans/export.md: plan pages need the plan-feature skill", r.stdout)
+
     def test_past_log_month_needs_summary(self):
         self.write("log/2000-01.md", "## 2000-01-01 — Entry\n")
         self.assert_finding("WARN", "log/2000-01.md: past month has no '## Summary'")

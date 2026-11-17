@@ -3,7 +3,7 @@
 A portable, project-agnostic agentic engineering workflow for Claude Code: rules, skills, hooks and a knowledge base that Claude follows automatically, end to end, in any coding project.
 
 ## Current state
-Foundation phase. Done: the knowledge base, make-skill, find-or-build-tool, audit-project (last run: the lean audit), CI and PRs with merge-branch, testing with verify, change-decision for changing the workflow, live code search with language servers (D-041), and live KB search (D-042). Settled: unattended runs use auto mode and the user's word; requirements, spec and deploy are per project (D-049, D-050). Started: planning, code review and parallel sessions; planning and code review each have their own session. Details: [status](status.md).
+Foundation phase. Done: the knowledge base, make-skill, find-or-build-tool, audit-project (last run: the lean audit), CI and PRs with merge-branch, testing with verify, change-decision for changing the workflow, live code search with language servers (D-041), live KB search (D-042), and planning with plan-feature (D-043 to D-047). Settled: unattended runs use auto mode and the user's word; requirements, spec and deploy are per project (D-049, D-050). Started: code review, in its own session; parallel sessions (guard rails: every writer in its own worktree, enforced by hooks, D-048). Details: [status](status.md).
 
 ## Pages
 - [domain](domain.md) — what the workflow is and for whom, plus the Claude Code behaviour every design depends on
