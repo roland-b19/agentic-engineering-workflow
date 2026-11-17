@@ -80,6 +80,13 @@ class OverlapTest(RepoCase):
         out = self.run_script(wt)
         self.assertIn(f"- changed by other in {other}: a.txt, new.txt", out)
 
+    def test_a_committed_rename_lists_its_old_path(self):
+        wt, other = self.worktree("feat"), self.worktree("other")
+        self.git(wt, "mv", "a.txt", "moved.txt")
+        self.git(wt, "-c", "user.email=t@e.com", "-c", "user.name=T", "commit", "-qm", "move")
+        self.write(other, "a.txt", "theirs\n")
+        self.assertIn(f"- changed by other in {other}: a.txt", self.run_script(wt))
+
     def test_routine_kb_files_are_listed_apart(self):
         wt, other = self.worktree("feat"), self.worktree("other")
         self.write(other, "docs/kb/status.md", "theirs\n")

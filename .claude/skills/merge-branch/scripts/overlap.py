@@ -55,8 +55,8 @@ def uncommitted(cwd):
 
 
 def committed(cwd, target, head="HEAD"):
-    """Files changed by head's commits since its merge-base with the target."""
-    return set((git(cwd, "diff", "--name-only", f"{target}...{head}") or "").split("\n")) - {""}
+    """Files changed by head's commits since its merge-base with the target, both paths of a rename included."""
+    return set((git(cwd, "diff", "--name-only", "--no-renames", f"{target}...{head}") or "").split("\n")) - {""}
 
 
 def worktrees(cwd):
