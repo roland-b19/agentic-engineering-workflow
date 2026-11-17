@@ -105,12 +105,7 @@ class CheckPlanTest(unittest.TestCase):
         steps = "1. [ ] Add the exporter — files: `src/export.py` (create);\n   tests: `tests/test_export.py`"
         self.assertEqual(self.check(plan(steps=steps))[0], 0)
 
-    def test_autolink_is_not_a_placeholder(self):
-        self.assertEqual(self.check(plan(extra="Spec: <https://example.com/csv>\n"))[0], 0)
-
-    def test_html_tags_are_not_placeholders(self):
-        extra = '<details open>\n<summary>Notes</summary>\n<img src="x.png" alt="x"><br/>\n</details>\n'
-        self.assertEqual(self.check(plan(extra=extra))[0], 0)
+    def test_template_placeholder_left(self):
         self.assert_error(plan(extra="Owner: <a person on the team>\n"), "placeholder <a person on the team>")
 
     def test_no_steps(self):

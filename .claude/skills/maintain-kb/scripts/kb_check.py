@@ -6,10 +6,12 @@ Exit code 1 if there are errors.
 
 Checks: INDEX exists and is under its line cap; every page is reachable from
 INDEX; no broken relative links; pages have summary/last_verified frontmatter;
-pages over the size cap (errors); stale last_verified; covered code changed since
-last_verified (git); past log months without a rollup summary; a decision number
-used twice; leftover merge conflict markers; pages under plans/ pass the plan
-checks of the plan-feature skill (its scripts/check_plan.py).
+pages over the size cap (errors); stale last_verified; covered code committed after
+last_verified (git); past log months without a rollup summary; a bullet over the
+length cap in the newest log entry; a decision number
+used twice; leftover merge conflict markers; template placeholders such as
+<Title> left in a page's prose; pages under plans/ pass the plan checks of the
+plan-feature skill (its scripts/check_plan.py).
 """
 import argparse
 import datetime as dt
@@ -24,14 +26,30 @@ FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 # COMMENT, DECISION and is_decision_file are also used by merge-branch/scripts/renumber_decisions.py;
 # COMMENT, EXEMPT and frontmatter by kb_search.py;
-# COMMENT, FENCE and INLINE_CODE by plan-feature/scripts/check_plan.py.
+# COMMENT, FENCE, INLINE_CODE and placeholders by plan-feature/scripts/check_plan.py
+# and review-change/scripts/review_hook.py;
+# COMMENT and is_decision_file by the workflow repo's installer (setup/setup.py there).
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 DECISION = re.compile(r"^## D-(\d+):", re.M)
 CONFLICT = re.compile(r"^(<<<<<<<|>>>>>>>) ", re.M)  # "=======" alone is also a markdown heading underline
+# A template placeholder such as <Title>. An autolink such as <https://…> or <me@example.com> is not one,
+# and an HTML tag GitHub renders, such as <details> or <img src=x>, is not one either.
+HTML_TAG = (r"(?i:details|summary|br|hr|sub|sup|kbd|b|i|em|strong|code|pre|p|div|span|img|a|ins|del|"
+            r"table|thead|tbody|tr|td|th|ul|ol|li|blockquote|h[1-6]|picture|source)"
+            r"(?:\s+(?:open|[a-zA-Z-]+=(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s\"'<>=`]+)))*\s*/?>")
+PLACEHOLDER = re.compile(rf"<(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?![^<>\s@]+@[^<>\s]+>)(?!{HTML_TAG})[a-zA-Z][^<>\n]*>")
+
+
+def placeholders(prose):
+    """The template placeholders left in prose that has its comments, fences and inline code removed."""
+    return sorted(set(PLACEHOLDER.findall(prose)))
+
+
 EXEMPT = ("log", "archive")  # history folders: no frontmatter, need not be indexed
 PLANS = "plans"  # feature plan pages, written by the plan-feature skill
 INDEX_MAX, PAGE_MAX = 60, 250  # caps from maintain-kb SKILL.md rule 6
 STALE_DAYS = 60  # a page whose last_verified is older than this many days gets a warning
+LOG_BULLET_MAX = 200  # characters per bullet in a log entry (maintain-kb Update step 4)
 
 
 def is_decision_file(rel):
@@ -124,6 +142,9 @@ def main():
                 targets.add(dest)
         links[p] = targets
 
+        if rel.split("/")[0] not in EXEMPT + (PLANS,):  # plan pages get this from the plan checks
+            errors += [f"ERROR {rel}: template placeholder {m} left (fill it in, or put literal text in backticks)" for m in placeholders(prose)]
+
         if p == index:
             if lines > INDEX_MAX:
                 errors.append(f"ERROR INDEX.md: {lines} lines > {INDEX_MAX}; move detail into pages or section indexes")
@@ -162,8 +183,6 @@ def main():
             changed = git(["log", "-1", "--format=%cs", f"--since={since}", "--", *specs], repo)
             if changed:
                 warns.append(f"WARN {rel}: covered code committed on {changed}, after last_verified {lv}; re-verify")
-            if git(["status", "--porcelain", "--", *specs], repo):
-                warns.append(f"WARN {rel}: covered code has uncommitted changes; re-verify")
 
     seen, stack = set(), [index]
     while stack:
@@ -178,9 +197,19 @@ def main():
 
     current_month = today.strftime("%Y-%m")
     log_dir = kb / "log"
-    for p in sorted(log_dir.glob("*.md")) if log_dir.is_dir() else []:
+    months = sorted(log_dir.glob("*.md")) if log_dir.is_dir() else []
+    for p in months:
         if p.stem < current_month and "## Summary" not in p.read_text(encoding="utf-8"):
             warns.append(f"WARN log/{p.name}: past month has no '## Summary'; roll it up (see .claude/skills/maintain-kb/references/lint.md)")
+    if months:
+        # Only the newest entry, the one being written: older entries stay as they were written.
+        entries = [e for e in re.split(r"^## ", months[-1].read_text(encoding="utf-8"), flags=re.M)[1:]
+                   if not e.startswith("Summary")]
+        long = [line for line in (entries[-1].splitlines() if entries else [])
+                if line.lstrip().startswith("- ") and len(line.strip()) > LOG_BULLET_MAX]
+        if long:
+            warns.append(f"WARN log/{months[-1].name}: {len(long)} bullet(s) in the newest entry over "
+                         f"{LOG_BULLET_MAX} characters; keep each to one short line, details go in the decision or PR")
 
     for msg in errors + warns:
         print(msg)

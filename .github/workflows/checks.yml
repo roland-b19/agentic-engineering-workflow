@@ -17,5 +17,4 @@ jobs:
       - uses: actions/checkout@v7
       # The checks use only the standard library and the runner's python3.
       - run: python3 scripts/check.py
-  # Tests that need extra setup, such as browsers, get their own job here.
-  # Add its name to the required checks on main.
+  # CI runs only the fast checks; end-to-end tests run locally at a feature's end (the verify skill).

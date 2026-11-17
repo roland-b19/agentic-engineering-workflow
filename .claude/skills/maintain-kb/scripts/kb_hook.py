@@ -16,7 +16,7 @@ import sys
 from datetime import datetime
 
 KB = "docs/kb/"
-EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+EDIT_TOOLS = {"Write", "Edit", "NotebookEdit"}
 PROMPTS_THRESHOLD = 3  # user prompts after the last KB change that count as unrecorded work
 # Transcript "user" entries that the app wrote, not the user: slash-command echoes, notifications, interrupts.
 NOT_PROMPTS = ("<command-", "<local-command-", "<task-notification", "<bash-", "[Request interrupted")

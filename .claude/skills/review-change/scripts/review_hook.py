@@ -30,7 +30,8 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.join(HERE, "../../plan-feature/scripts")]  # risk_tier, check_plan
+sys.path[:0] = [HERE, os.path.join(HERE, "../../plan-feature/scripts"),  # risk_tier, check_plan
+                 os.path.join(HERE, "../../maintain-kb/scripts")]  # kb_check
 sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folders
 
 SECTIONS = ("Summary", "Testing", "Risk", "Review", "How to revert")
@@ -123,14 +124,14 @@ def computed_tier(cwd):
 
 
 def body_problems(body, cwd):
-    from check_plan import COMMENT, FENCE, INLINE_CODE, PLACEHOLDER, sections
+    from check_plan import sections
+    from kb_check import COMMENT, FENCE, INLINE_CODE, placeholders
     uncommented = FENCE.sub("", COMMENT.sub("", body))
     found = sections(uncommented)
     problems = [f"the body has no `## {name}` section" if name not in found
                 else f"the `## {name}` section is empty" for name in SECTIONS
                 if not found.get(name, "").strip()]
-    problems += [f"template placeholder {m} left" for m in
-                 sorted(set(PLACEHOLDER.findall(INLINE_CODE.sub("", uncommented))))]
+    problems += [f"template placeholder {m} left" for m in placeholders(INLINE_CODE.sub("", uncommented))]
     review = found.get("Review", "")
     if not any(line.lstrip().startswith("|") and "Proof" in line and "Confidence" in line
                for line in review.split("\n")):

@@ -52,3 +52,8 @@ Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions
 - **Why:** `decisions.md` was at 230 of its 250 lines with nine decisions to come (maintain-kb rule 6). The areas: foundation, knowledge base, skills and tools, git and PRs, quality, planning; a new area gets a new page. Numbers stay unique across pages. kb_check and merge-branch's renumber script read every page in `decisions/` plus `archive/decisions.md`. Their read of a lone `decisions.md`, kept so a branch made before the split renumbered right, was dropped on 2026-11-17 once no such branch was left.
 - **Rejected:** a separate session for the split first (it blocks this stage, and the split is mechanical). Splitting by number range (readers look for an area, not a number). Compacting old entries (rule 4: never delete knowledge).
 - **Status:** active
+
+## D-076: Short log bullets, and no staleness warning for uncommitted work (2026-11-17)
+- **Why:** this repo's log reached 40 KB in a month, with bullets up to 690 characters that repeat the decisions and PRs. Each bullet is now one line of at most 200 characters, and kb_check warns on longer ones in the newest entry only, so history stays as written. kb_check no longer warns that covered code has uncommitted changes: that is every change in progress, so the warning was noise that taught agents to skip warnings; once committed after `last_verified`, the code is still flagged.
+- **Rejected:** a log entry per PR in the PR body only (the KB must stand without GitHub). Checking every entry (it would rewrite history). Keeping the uncommitted warning (no case it catches that the commit check misses for long).
+- **Status:** active

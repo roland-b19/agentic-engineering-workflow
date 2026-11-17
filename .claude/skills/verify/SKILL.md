@@ -5,11 +5,11 @@ description: Runs the project's committed tests at the right tier, writes the te
 
 # Verify a change
 
-Committed tests are the "done" gate: they give the same answer on every run and stay for the next session and for CI. Each tier is one command that runs headless with no prompts, so CI runs the same commands.
+Committed tests are the "done" gate: they give the same answer on every run and stay for the next session and for CI. Each tier is one command that runs headless with no prompts, so every run, and CI for the fast checks, gives the same answer.
 
 ## 1. Find the project's checks
-1. Read the Checks entry on the KB conventions page. It names the commands: the fast checks, how to run one end-to-end spec, and the full suite.
-2. The fast checks are the project's one check command: the linters, the type checker, the unit tests and the KB check, in under a minute, never end-to-end tests. CI runs it on every PR, and the verify Stop hook in `.claude/settings.json` runs it when Claude stops, blocking while it fails (the command is the arguments after `verify_hook.py`).
+1. Read the Checks entry on the KB conventions page. It names the commands: the fast checks and how to run one end-to-end spec.
+2. The fast checks are the project's one check command, as `.claude/skills/merge-branch/references/setup-github.md` step 2 defines it. CI runs it on every PR, and the verify Stop hook in `.claude/settings.json` runs it when Claude stops, blocking while it fails (the command is the arguments after `verify_hook.py`).
 3. If the project has no tests, no Checks entry or no Stop hook, read `.claude/skills/verify/references/setup.md` and set testing up before going on.
 
 ## 2. Write the tests the change needs
@@ -22,9 +22,9 @@ Write them before running anything, in the project's existing test style (golden
 ## 3. Run the tier the moment calls for
 | When | Run |
 |---|---|
-| Every change | The fast checks (the one check command). |
-| Before saying a change is done, and before a commit | The fast checks, plus every end-to-end spec for a flow the change touched. If you can't tell which flows it touched, run the full suite. |
-| A feature or roadmap stage is finished (before the PR that finishes it) | The full suite: every test, end-to-end and screenshot tests included, on every browser engine or device the project targets. |
+| Every change, before saying it is done, and before a commit | The fast checks (the one check command). No end-to-end tests. |
+| A feature is finished (before the PR that finishes it) | The fast checks, plus the end-to-end specs (and screenshot tests, if the project has them) for the flows this feature added or changed, on every browser engine or device the project targets, and any slow check the Checks entry moved to a feature's end. Never the whole project's end-to-end suite. |
+| A change outside a feature (a bug fix, a tweak) added or changed an end-to-end spec | That one spec, once, before its commit, so it is known to pass. |
 
 Rules for every run:
 - Use the quietest reporter that still names each failure (for example `--reporter=line`, `-q`). Read the full output only for a failure, so passing runs cost almost no tokens.

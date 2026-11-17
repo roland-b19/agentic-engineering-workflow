@@ -1,8 +1,8 @@
 # Web UI
 
 - **Fast checks:** the stack's linter, type checker and unit runner, chained in one package script, for example `"check": "eslint . && tsc --noEmit && vitest run"` (Ruff, mypy and pytest for Python). Components and logic, no browser.
-- **End-to-end:** Playwright Test (`npm init playwright@latest`). One spec file per user flow under `e2e/`, named after the flow (`checkout.spec.ts`). Run one spec with `npx playwright test e2e/checkout.spec.ts --project=chromium --reporter=line`; the full suite with `npx playwright test --reporter=line`.
-- **Browsers:** define `chromium`, `firefox` and `webkit` projects in `playwright.config`. The fast and affected tiers run Chromium only; the full suite runs all three. Tests run headless (Playwright's default); never set `headless: false` in the config.
+- **End-to-end:** Playwright Test (`npm init playwright@latest`). One spec file per user flow under `e2e/`, named after the flow (`checkout.spec.ts`). Run one spec with `npx playwright test e2e/checkout.spec.ts --reporter=line` (all browsers), or add `--project=chromium` for a quick run while writing it.
+- **Browsers:** define `chromium`, `firefox` and `webkit` projects in `playwright.config`. A finished feature's specs run on all three. Tests run headless (Playwright's default); never set `headless: false` in the config.
 - **Start the app from the config:** set `webServer` in `playwright.config` to the dev or preview server command and its URL, so every run tests a freshly started app.
 - **Accessibility:** add `@axe-core/playwright` (by Deque, the makers of axe). In each flow spec, scan every page the flow visits and fail on serious and critical issues:
   ```ts

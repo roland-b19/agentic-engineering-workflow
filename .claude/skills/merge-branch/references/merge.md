@@ -23,7 +23,7 @@ Golden rule 2: the branch and its worktree are dead once merged. Remove the loca
 
 `git branch -d` accepts a branch merged into its upstream (the remote-tracking ref, still there because step 6 didn't prune) or into the HEAD where it runs. Never use `-D` to get past a refusal without the user's OK: it means some work may be lost.
 
-Then run `git fetch --prune origin`, which drops the branch's remote-tracking ref; GitHub deleted the branch itself on merge (a repo setting, `.claude/skills/merge-branch/references/setup-github.md` step 6).
+Then run `git fetch --prune origin`, which drops the branch's remote-tracking ref; GitHub deleted the branch itself on merge (a repo setting, `.claude/skills/merge-branch/references/setup-github.md` step 7).
 
 ## 8. Verify and report
 1. `git -C <main folder> rev-parse <main> <target>` prints the same commit twice.

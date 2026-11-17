@@ -34,14 +34,14 @@ Group the findings:
 Change nothing until the user approves. They may approve part of the plan.
 
 ## 5. Apply safely
-1. Run the checks on the KB conventions page before starting, so you know which failures already existed.
+1. Run the checks on the KB conventions page before starting (in an initial cleanup, which has no KB yet: the project's existing tests and linters), so you know which failures already existed.
 2. Before restructuring an area that has no tests, add tests that capture its current behaviour.
 3. Apply one group at a time, and run the checks after each.
 
 ## 6. Record
 1. Commit the cleanup.
 2. Record the agreed patterns and tracked migrations through maintain-kb Update. Its log entry gets the line `Audit clean at <short hash>`, so the next audit knows where to start: the hash of the cleanup commit from item 1 (a commit can't contain its own hash), or of the audited commit when nothing changed. Commit the KB changes. Merge commits keep the hash valid on main. In an initial cleanup the KB doesn't exist yet: continue with the maintain-kb init instead, which records all this in the new KB.
-3. Open the PR with merge-branch part A (golden rule 4).
+3. Open the PR with merge-branch part A (golden rule 4). An initial cleanup goes in the workflow setup's pull request instead.
 
 ## 7. Verify and report
 Re-run the checks and the scans from step 2 on the changed areas. Report in 3–5 lines: what was removed, what was unified, what's tracked as a migration and what's still on the ask list.
