@@ -63,6 +63,6 @@ Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions
 - **Status:** active
 
 ## D-058: Dead-code tools are optional, one free tool per stack, run only in milestone audits (2026-11-17)
-- **Why:** D-017 left them to this stage. audit-project's `references/dead-code.md` names one free tool per stack (for example knip, vulture, deadcode, Periphery). A project sets its tool up if it wants one, and audit-project runs it when a feature or stage is finished. It never joins the check command: these tools report code reached only by reflection, string lookups or a public API, so each hit needs judging, as golden rule 2 already asks. This repo has none: its code is a few standard-library scripts, all under test.
-- **Rejected:** in the check command (false positives would block changes). Required in every project (setup cost for small stacks). Paid tools.
+- **Why:** D-017 left them to this stage. audit-project's `references/dead-code.md` names one free tool per stack (for example knip, vulture, deadcode, SwiftLint's `unused_declaration` analyzer rule), checked against each tool's docs. A project sets its tool up if it wants one, and audit-project runs it when a feature or stage is finished. It never joins the check command: these tools report code reached only by reflection, string lookups or a public API, so each hit needs judging, as golden rule 2 already asks. This repo has none: its code is a few standard-library scripts, all under test.
+- **Rejected:** in the check command (false positives would block changes). Required in every project (setup cost for small stacks). Paid tools, Periphery among them (commercial since August 2026).
 - **Status:** active

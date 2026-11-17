@@ -10,7 +10,7 @@ last_verified: 2026-11-17
 |---|---|
 | Memory and context (knowledge base) | done: maintain-kb, the KB reminder hook (D-005 to D-011) and live KB search (D-042) |
 | Capturing repeatable work as skills and subagents | done: make-skill (D-008, D-023) |
-| Clean project and hand-off readiness | done (D-017); dead-code tools wait for the code review stage |
+| Clean project and hand-off readiness | done (D-017); optional dead-code tools, one free tool per stack, in audit-project's `references/dead-code.md` (D-058) |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | done: the principle (D-004) is enough; the user wants no further research |
 | Requirements and spec | per project, nothing in the workflow (D-050) |
