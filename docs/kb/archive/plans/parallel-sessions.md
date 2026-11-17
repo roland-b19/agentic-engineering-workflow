@@ -14,11 +14,11 @@ When a plan has a work split (D-046), the planning session must start one sessio
 - No work split: step 3 needs step 2, steps 4 to 6 are short docs, and the whole build is smaller than the cost of starting, tracking and merging parts.
 
 ## Done criteria
-- [ ] `parts_status.py` prints each part's state (not started, waiting for a part, in progress, PR open with its CI state, PR closed without merging, merged) and the next actions (parts to start, the part to merge next, or "finish the feature") — checked by `tests/test_parts_status.py`, run by `python3 scripts/check.py`.
-- [ ] The brief template's `Owns:` line passes the guard hook's check — checked by a test in `tests/test_guard_hook.py`.
-- [ ] `grep -n "work-split.md" .claude/skills/plan-feature/SKILL.md` prints the work-split line of step 8, and `references/work-split.md` has a section for each phase: plan into the default branch, start, track, merge, finish — checked by reading it in review-change's review.
-- [ ] The branch name the desktop app gives for `branch_name` is recorded in the KB domain page, and `parts_status.py` matches it — checked by step 1's result and a test case with that exact name.
-- [ ] `python3 scripts/check.py` passes, and the KB status line for parallel sessions says the stage is built and not yet tried on a real plan — checked by the command's last line `check: 2 of 2 passed` and by reading the line.
+- [x] `parts_status.py` prints each part's state (not started, waiting for a part, in progress, PR open with its CI state, PR closed without merging, merged) and the next actions (parts to start, the part to merge next, or "finish the feature") — checked by `tests/test_parts_status.py`, run by `python3 scripts/check.py`.
+- [x] The brief template's `Owns:` line passes the guard hook's check — checked by a test in `tests/test_guard_hook.py`.
+- [x] `grep -n "work-split.md" .claude/skills/plan-feature/SKILL.md` prints the work-split line of step 8, and `references/work-split.md` has a section for each phase: plan into the default branch, start, track, merge, finish — checked by reading it in review-change's review.
+- [x] The branch name the desktop app gives for `branch_name` is recorded in the KB domain page, and `parts_status.py` matches it — checked by step 1's result and a test case with that exact name.
+- [x] `python3 scripts/check.py` passes, and the KB status line for parallel sessions says the stage is built and not yet tried on a real plan — checked by the command's last line `check: 2 of 2 passed` and by reading the line.
 
 ## Decisions
 - D-060: the work-split procedure lives in plan-feature, read only when a plan has parts
@@ -50,4 +50,4 @@ When a plan has a work split (D-046), the planning session must start one sessio
 - The branch name the desktop app makes from `branch_name` is not documented; tracking depends on it holding the slug — settled by step 1.
 
 ## Approval
-Status: approved 2026-11-17
+Status: done 2026-11-17
