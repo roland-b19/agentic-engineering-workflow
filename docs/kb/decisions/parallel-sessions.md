@@ -33,7 +33,7 @@ Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions
 - **Status:** active
 
 ## D-065: A part reports through its PR: open, CI green, and a last message that starts with the PR link (2026-11-17)
-- **Why:** the PR is durable and checked by CI, while a message can be cut short (the desktop app relays only its first 400 characters, domain) or lost. The starting session checks the PR, not the message, before it counts a part as done. Large findings go to the shared notes folder when the host gives one, and otherwise into the PR body. A part's session leaves the plan page alone; the planning session ticks every part's steps when it finishes the feature, after checking each merged PR, so tick lines from different branches never conflict.
+- **Why:** the PR is durable and checked by CI, while a message can be cut short (the desktop app relays only its first 400 characters, domain) or lost. The starting session checks the PR, not the message, before it counts a part as done. Large findings go to the shared notes folder when the host gives one, and otherwise into the PR body. A part's session leaves the plan page alone; the planning session ticks its own part's steps as it builds them and the other parts' steps when it finishes the feature, after checking each merged PR, so only one branch at a time edits the plan page.
 - **Rejected:** a hand-over file per part in the repo (dead once the part merges, golden rule 2). Messages only (not in the terminal, and not durable).
 - **Status:** active
 
