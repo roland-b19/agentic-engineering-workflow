@@ -32,6 +32,7 @@ The install-workflow personal skill follows this page from a fresh clone of the 
    - A file with conflict markers: resolve them.
    - A file the workflow removed or added where the project has its own: keep it or drop it.
    - A hook entry both sides changed: pick its fields.
+   - A hook entry the workflow removed but the project changed: keep it or delete it.
    - A hook asset with a placeholder: apply the change by hand.
 4. For each template it lists as changed, run the `git diff` command it prints. Apply what fits to the project's files made from that template: KB pages, the KB section of `CLAUDE.md`, the CI file, the Stop hook entry.
 5. Run the project's checks, then open the pull request with `.claude/skills/merge-branch/SKILL.md`. A change to skills or hooks takes effect in sessions started after the merge.

@@ -112,7 +112,11 @@ class Run:
         """The path in the target. A symbolic link may not lead outside it: a project's link must not
         make the installer write to another place on the machine."""
         p = self.target / rel
-        if not p.resolve().is_relative_to(self.target):
+        try:
+            inside = p.resolve().is_relative_to(self.target)
+        except RuntimeError as e:  # a link loop, before Python 3.13 (later ones raise OSError)
+            raise SetupError(f"{rel}: {e}")
+        if not inside:
             raise SetupError(f"{rel} leads outside {self.target} through a symbolic link; remove the link")
         return p
 
@@ -134,6 +138,12 @@ class Run:
         p = self.path(rel)
         mode = p.stat().st_mode
         p.chmod(mode | 0o111 if flag else mode & ~0o111)
+
+    def match_mode(self, rel, flag):
+        """Give the project's file the workflow's executable bit, saying so when it changes."""
+        if self.executable(rel) != flag:
+            self.set_executable(rel, flag)
+            self.did(f"made {rel} {'executable' if flag else 'not executable'}")
 
     def delete(self, rel):
         p = self.path(rel)
@@ -306,6 +316,8 @@ def install(clone, target):
             run.did(f"copied {path}")
         elif have != data:
             run.need(f"{path}: the project has a different file; compare it with the clone's copy")
+        else:
+            run.match_mode(path, new.executable(path))
 
     claude_md = original = (run.read("CLAUDE.md") or b"").decode() or None
     source_md = new.text("CLAUDE.md")
@@ -394,13 +406,14 @@ def sections_changed(clone, merge, headings):
 
 def changelog(clone, base, new, shipped):
     print(f"changelog {base.commit[:7]}..{new.commit[:7]}:")
+    headings = set(base.manifest["claude_md_sections"]) | set(new.manifest["claude_md_sections"])
     out = git(clone, "log", "--first-parent", "--merges", "--reverse", "--format=%H%x00%s%x00%b%x1e",
               f"{base.commit}..{new.commit}").stdout
     for record in filter(None, (r.strip("\n") for r in out.split("\x1e"))):
         sha, subject, body = record.split("\0")
         touched = git(clone, "diff-tree", "-r", "--name-only", "--no-commit-id", f"{sha}^1", sha).stdout.split("\n")
         if not any(p in shipped for p in touched) and not (
-                "CLAUDE.md" in touched and sections_changed(clone, sha, new.manifest["claude_md_sections"])):
+                "CLAUDE.md" in touched and sections_changed(clone, sha, headings)):
             continue
         number = re.search(r"#(\d+)", subject)
         title = next((line.strip() for line in body.split("\n") if line.strip()), subject)
@@ -450,16 +463,16 @@ def update(clone, target):
             if result is not None:
                 run.write(path, result, new.executable(path))
                 run.did(f"updated {path}" if result == n else f"merged {path}")
-            flag = new.executable(path)
-            if base.executable(path) != flag and run.executable(path) != flag:
-                run.set_executable(path, flag)
-                run.did(f"made {path} {'executable' if flag else 'not executable'}")
+            if base.executable(path) != new.executable(path):
+                run.match_mode(path, new.executable(path))
         elif n is not None:
             if have is None:
                 run.write(path, n, new.executable(path))
                 run.did(f"added {path}")
             elif have != n:
                 run.need(f"{path}: new in the workflow, but the project has a different file here")
+            else:
+                run.match_mode(path, new.executable(path))
         elif have is not None:
             if have == b:
                 run.delete(path)
@@ -560,7 +573,7 @@ def main(argv=None):
     clone, target = args.clone.resolve(), args.target.resolve()
     try:
         return (install if args.mode == "install" else update)(clone, target)
-    except (SetupError, OSError, RuntimeError, json.JSONDecodeError, UnicodeDecodeError) as e:  # RuntimeError: a link loop before 3.13
+    except (SetupError, OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
 

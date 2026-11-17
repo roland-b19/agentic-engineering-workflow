@@ -362,6 +362,27 @@ class UpdateTest(SetupCase):
         self.assertIn("made .claude/skills/a/scripts/a_hook.py not executable", r.stdout)
         self.assertFalse(os.access(self.target / ".claude/skills/a/scripts/a_hook.py", os.X_OK))
 
+    def test_the_same_file_without_its_executable_bit(self):
+        hook = self.target / ".claude/skills/a/scripts/a_hook.py"
+        hook.chmod(0o644)
+        self.land(3, "Other change", {".claude/skills/a/new.md": "new\n"})
+        self.write(self.target, ".claude/skills/a/new.md", "new\n")
+        (self.target / ".claude/skills/a/new.md").chmod(0o755)
+        r = self.setup("update")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("made .claude/skills/a/new.md not executable", r.stdout)
+        self.assertNotIn("a_hook.py", r.stdout)  # unchanged upstream: the project's bit stays
+        r = self.setup("install")
+        self.assertIn("made .claude/skills/a/scripts/a_hook.py executable", r.stdout)
+        self.assertTrue(os.access(hook, os.X_OK))
+
+    def test_a_section_dropped_from_the_manifest_keeps_its_changelog_line(self):
+        self.land(3, "Change the golden rules", {"CLAUDE.md": CLAUDE.replace("One.", "One, changed.")})
+        self.land(4, "Stop shipping the golden rules",
+                  {"setup/manifest.json": json.dumps(MANIFEST | {"claude_md_sections": []})})
+        r = self.setup("update")
+        self.assertIn("  PR #3: Change the golden rules\n", r.stdout)
+
     def test_a_section_removed_upstream_and_here(self):
         self.write(self.target, "CLAUDE.md", "# Project\n")
         self.land(3, "Drop the golden rules", {"CLAUDE.md": "# Workflow\n\n## Knowledge base\nKB.\n"})
@@ -474,18 +495,15 @@ class StateTableTest(SetupCase):
         r = self.setup("update")
         self.assertIn(r.returncode, (0, 1), r.stderr)
         needs = r.stdout.partition("needs you:\n")[2]
-        timeouts = {c: t for c, t in ((c, h.get("timeout")) for c, h in self.commands().items())}
+        timeouts = {c: h.get("timeout") for c, h in self.commands().items()}
         sections = dict(re.findall(r"^## (sect\d+)\n(.*)$", self.read("CLAUDE.md"), re.MULTILINE))
-        found = {}
-        for f, s, h in zip(self.names("file"), self.names("sect"), self.names("hook")):
+        values = {t: v for v, t in self.TIMEOUT.items()}
+        for (b, n, p), f, s, h in zip(self.CASES, self.names("file"), self.names("sect"), self.names("hook")):
             path = self.target / f".claude/skills/m/{f}.md"
-            found[f"{f}.md"] = path.read_text().rstrip("\n") if path.exists() else None
-            found[f"'{s}'"] = sections.get(s)
-            found[f"Stop: {h}"] = next((v for v, t in self.TIMEOUT.items() if t == timeouts.get(h)), None)
-        for i, (b, n, p) in enumerate(self.CASES):
-            for token in (f"file{i:02d}.md", f"'sect{i:02d}'", f"Stop: hook{i:02d}"):
+            found = {f"{f}.md": path.read_text().rstrip("\n") if path.exists() else None,
+                     f"'{s}'": sections.get(s), f"Stop: {h}": values.get(timeouts.get(h))}
+            for token, have in found.items():
                 with self.subTest(item=token, base=b, new=n, project=p):
-                    have = found[token]
                     if p == n:
                         self.assertEqual(have, p)
                         self.assertNotIn(token, r.stdout)
