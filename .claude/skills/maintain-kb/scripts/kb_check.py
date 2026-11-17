@@ -8,25 +8,29 @@ Checks: INDEX exists and is under its line cap; every page is reachable from
 INDEX; no broken relative links; pages have summary/last_verified frontmatter;
 pages over the size cap (errors); stale last_verified; covered code changed since
 last_verified (git); past log months without a rollup summary; a decision number
-used twice; leftover merge conflict markers.
+used twice; leftover merge conflict markers; pages under plans/ pass the plan
+checks of the plan-feature skill (its scripts/check_plan.py).
 """
 import argparse
 import datetime as dt
 import re
 import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 # COMMENT, DECISION and DECISION_FILES (relative to the KB folder) are also used by
-# merge-branch/scripts/renumber_decisions.py; COMMENT, EXEMPT and frontmatter by kb_search.py.
+# merge-branch/scripts/renumber_decisions.py; COMMENT, EXEMPT and frontmatter by kb_search.py;
+# COMMENT, FENCE and INLINE_CODE by plan-feature/scripts/check_plan.py.
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 DECISION = re.compile(r"^## D-(\d+):", re.M)
 DECISION_FILES = ("decisions.md", "archive/decisions.md")
 CONFLICT = re.compile(r"^(<<<<<<<|>>>>>>>) ", re.M)  # "=======" alone is also a markdown heading underline
 EXEMPT = ("log", "archive")  # history folders: no frontmatter, need not be indexed
+PLANS = "plans"  # feature plan pages, written by the plan-feature skill
 INDEX_MAX, PAGE_MAX = 60, 250  # caps from maintain-kb SKILL.md rule 6
 STALE_DAYS = 60  # a page whose last_verified is older than this many days gets a warning
 
@@ -43,6 +47,18 @@ def frontmatter(text):
             key, value = line.split(":", 1)
             fm[key.strip()] = value.strip()
     return fm
+
+
+@lru_cache(maxsize=None)
+def plan_check():
+    """plan-feature's check(text), or None when that skill isn't installed."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plan-feature/scripts"))
+    sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folders
+    try:
+        from check_plan import check
+    except ImportError:
+        return None
+    return check
 
 
 def git(args, cwd):
@@ -107,6 +123,12 @@ def main():
             continue
         if rel.split("/")[0] in EXEMPT:
             continue
+
+        if rel.split("/")[0] == PLANS:
+            if plan_check() is None:
+                errors.append(f"ERROR {rel}: plan pages need the plan-feature skill's scripts/check_plan.py")
+            else:
+                errors += [f"ERROR {rel}: {e}" for e in plan_check()(text)]
 
         fm = frontmatter(text)
         for key in ("summary", "last_verified"):

@@ -14,21 +14,21 @@ last_verified: 2026-11-17
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | principle adopted (D-004); dedicated research not started; the user will come back to it |
 | Requirements and spec | not started |
-| Planning | started: features are planned in a new session that builds them (D-022); how planning is done is not designed |
+| Planning | done: the plan-feature skill, one plan page per feature, a fresh-context review and the user's approval (D-022, D-043 to D-047); not yet tried on a real feature |
 | Implementation | not started |
 | Testing and verification | done for now (D-033 to D-036); the per-stack setup pages are not yet tried on a real project |
 | Code review | not started |
 | CI and PRs | done (D-026 to D-030); `main` here is protected |
 | Deploy | not started |
-| Parallel agents and sessions | started: every writer in its own git worktree, reaching main through a PR, with hooks that guard the main folder, warn on overlap and require `Owns:` in briefs (D-026, D-028, D-048); splitting work across agents and orchestration not designed |
+| Parallel agents and sessions | started: every writer in its own git worktree, reaching main through a PR, with hooks that guard the main folder, warn on overlap and require `Owns:` in briefs (D-026, D-028, D-048); plans split work by file ownership and merge order (D-046); launching, tracking and orchestrating sessions not designed |
 
 More stages may be added as the research goes on.
 
 ## Next steps
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6) and takes the research in with change-decision (D-040).
-- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)? Does Claude reach for kb_search when INDEX names no page, and do its top 5 hold the answer (D-042)?
+- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)? Does Claude reach for kb_search when INDEX names no page, and do its top 5 hold the answer (D-042)? Plan one feature with plan-feature: does review-plan find real gaps, and can a new session build from the plan page alone (D-045)?
 - After this change merges and local main is updated, confirm in a new session that the guard hook fires: an edit in the main folder is refused, and a start_session brief without `Owns:` is refused in the desktop app (the MCP tool matcher is untested there).
-- `decisions.md` is at 195 of its 250 lines; split it by area before it passes the cap (maintain-kb rule 6).
+- `decisions.md` is at 220 of its 250 lines; split it by area before it passes the cap (maintain-kb rule 6).
 
 ## Open questions
 - How to run long unattended tasks (overnight) without stopping for permissions or input. The user hasn't decided yet.

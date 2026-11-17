@@ -17,7 +17,7 @@ Pick the operation:
 1. **Store the why, not the what.** Record decisions, rejected alternatives, intent, gotchas, current state and open threads. Don't copy what code or git already shows (file lists, signatures, diffs): it costs tokens and goes stale.
 2. **One home per fact.** Each fact lives on exactly one page, and other pages link to it. This prevents contradictions. The KB is the only home for project facts. Personal notes go in `CLAUDE.local.md` or `~/.claude/CLAUDE.md`, and secrets go nowhere in either.
 3. **State pages describe the present.** Rewrite the affected section of architecture, status and conventions pages so it matches reality. History goes only in `log/` and `decisions.md`.
-4. **Never delete knowledge.** Archive only content dropped as obsolete; rewriting a state page to the present (rule 3) is not removal. A superseded decision gets `Status: superseded by D-NNN (date)` and moves to `archive/decisions.md`. A decision that no longer applies but was never superseded (obsolete, or merged into another) moves there too, with a Status line saying why, such as `Status: obsolete (date): <reason>` or `Status: merged into D-NNN (date)`. Other obsolete content moves to `archive/<page>.md` under a dated heading.
+4. **Never delete knowledge.** Archive only content dropped as obsolete; rewriting a state page to the present (rule 3) is not removal. A superseded decision gets `Status: superseded by D-NNN (date)` and moves to `archive/decisions.md`. A decision that no longer applies but was never superseded (obsolete, or merged into another) moves there too, with a Status line saying why, such as `Status: obsolete (date): <reason>` or `Status: merged into D-NNN (date)`. A whole page that becomes obsolete, such as a finished feature's plan, moves to `archive/` at the same relative path (`plans/x.md` → `archive/plans/x.md`). Other obsolete content moves to `archive/<page>.md` under a dated heading.
 5. **Code wins.** If the KB contradicts the code, the KB is wrong. Fix it whenever you notice, not only during updates.
 6. **Stay small.** Keep `INDEX.md` to 60 lines or fewer and each page to 250 lines or fewer. Split a page that grows past the cap by subtopic and index the parts. When INDEX passes 55 lines, group its entries under section index pages, so it stays under its cap.
 7. **Edit, don't rewrite.** Change only the affected lines with Edit. Never regenerate a whole page to change one section.
@@ -33,6 +33,7 @@ docs/kb/
   conventions.md
   status.md
   log/YYYY-MM.md
+  plans/            one page per feature plan, written by the plan-feature skill
   archive/          created when first needed
 ```
 
@@ -50,6 +51,7 @@ Every page except INDEX, `log/` and `archive/` starts with frontmatter (`summary
    - the project's one way to do a job, a deprecated pattern, a gotcha or a preference → `conventions.md`
    - remaining usages of a deprecated pattern → `status.md`
    - progress, next steps, open questions → `status.md` (rewritten to the current picture)
+   - a feature's plan and its progress → `plans/<feature>.md`, through the plan-feature skill
    - a topic with no page it fits, or one that would push its page past 250 lines → a new page from `.claude/skills/maintain-kb/assets/page.md`, plus an INDEX entry
 3. **Apply** with targeted edits. Set `last_verified` to today on each page you changed or checked against the code.
 4. **Log.** Add to this session's entry in `log/YYYY-MM.md`. On the session's first Update, create the entry, and for a new month create the file from `.claude/skills/maintain-kb/assets/log-month.md`. An entry has the date, a title, 3–6 bullets of what was done or decided (link the `D-NNN` entries) and what's next.
