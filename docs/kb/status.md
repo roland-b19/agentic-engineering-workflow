@@ -27,7 +27,7 @@ More stages may be added as the research goes on.
 ## Next steps
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6) and takes the research in with change-decision (D-040).
 - Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)? Does Claude reach for kb_search when INDEX names no page, and do its top 5 hold the answer (D-042)? Plan one feature with plan-feature: does review-plan find real gaps, and can a new session build from the plan page alone (D-045)? Run review-change on its PR: does the tier fit, and do the tables read well on a phone (D-052, D-053)?
-- The PR body hook reads shell syntax by hand, and each review round found new edge cases (2026-11-17 log). If another one turns up, consider a narrower contract instead: accept only `gh pr create|edit ... --body-file <absolute path>` as the whole command, and refuse anything else that names `gh pr` with create, new or edit.
+- The PR body hook reads shell syntax by hand, and each review round found new edge cases (2026-11-17 log), and the small-fixes review found one more (zsh reads some `$'...'` escapes differently from bash). The user decides whether to switch to a narrower contract: accept only `gh pr create|edit ... --body-file <absolute path>` as the whole command, and refuse anything else that names `gh pr` with create, new or edit.
 - Design how parallel sessions are launched, tracked and orchestrated, in its own session with plan-feature (golden rule 6).
 
 ## Open questions
