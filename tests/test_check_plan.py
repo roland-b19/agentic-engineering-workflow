@@ -108,6 +108,11 @@ class CheckPlanTest(unittest.TestCase):
     def test_autolink_is_not_a_placeholder(self):
         self.assertEqual(self.check(plan(extra="Spec: <https://example.com/csv>\n"))[0], 0)
 
+    def test_html_tags_are_not_placeholders(self):
+        extra = '<details open>\n<summary>Notes</summary>\n<img src="x.png" alt="x"><br/>\n</details>\n'
+        self.assertEqual(self.check(plan(extra=extra))[0], 0)
+        self.assert_error(plan(extra="Owner: <a person on the team>\n"), "placeholder <a person on the team>")
+
     def test_no_steps(self):
         self.assert_error(plan(steps="Build it."), "no numbered steps")
 

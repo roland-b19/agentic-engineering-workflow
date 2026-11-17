@@ -24,7 +24,11 @@ from kb_check import COMMENT, FENCE, INLINE_CODE  # noqa: E402
 REQUIRED = ("Goal", "Scope", "Done criteria", "Decisions", "Steps", "Cleanup and docs", "Approval")
 SECTION = re.compile(r"^## (.+?)\s*$", re.M)
 MARKER = re.compile(r"\bTBD\b|\bTODO\b|\?\?\?")
-PLACEHOLDER = re.compile(r"<(?![a-zA-Z][a-zA-Z0-9+.-]*:)[a-zA-Z][^<>\n]*>")  # not an autolink such as <https://…>
+# An HTML tag GitHub renders, such as <details> or <img src="x">, is not a placeholder either.
+HTML_TAG = (r"(?i:details|summary|br|hr|sub|sup|kbd|b|i|em|strong|code|pre|p|div|span|img|a|ins|del|"
+            r"table|thead|tbody|tr|td|th|ul|ol|li|blockquote|h[1-6]|picture|source)"
+            r"(?:\s+(?:open|[a-zA-Z-]+=(?:\"[^\"\n]*\"|'[^'\n]*')))*\s*/?>")
+PLACEHOLDER = re.compile(rf"<(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?!{HTML_TAG})[a-zA-Z][^<>\n]*>")  # not an autolink such as <https://…>
 STEP = re.compile(r"^\d+\. .*(?:\n[ \t]+\S.*)*", re.M)  # a numbered line plus its indented continuation lines
 CHECKBOX = re.compile(r"^- \[[ xX]\] ", re.M)
 STATUS = re.compile(r"^Status: (draft|approved \d{4}-\d{2}-\d{2}|done \d{4}-\d{2}-\d{2})\s*$", re.M)

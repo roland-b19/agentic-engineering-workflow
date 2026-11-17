@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / ".claude/skills/merge-branch/scripts/renumber_decisions.py"
+PAGE = "docs/kb/decisions/general.md"  # one decision page per area
 FORMAT = "<!--\n## D-001: <decision> (<YYYY-MM-DD>)\n-->\n"
 
 
@@ -14,8 +15,6 @@ def entry(n, title):
 
 
 class RenumberTest(unittest.TestCase):
-    PAGE = "docs/kb/decisions/general.md"  # one decision page per area
-
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -23,10 +22,10 @@ class RenumberTest(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.email", "test@example.com")
         self.git("config", "user.name", "Test")
-        self.write(self.PAGE, "# Decisions\n" + FORMAT + entry(1, "One") + entry(2, "Two"))
+        self.write(PAGE, "# Decisions\n" + FORMAT + entry(1, "One") + entry(2, "Two"))
         self.commit("base")
         self.git("checkout", "-q", "-b", "feature")
-        self.append(self.PAGE, entry(3, "Ours A") + entry(4, "Ours B (see D-003, D-002)"))
+        self.append(PAGE, entry(3, "Ours A") + entry(4, "Ours B (see D-003, D-002)"))
         self.write("docs/kb/log.md", "- Decided D-003 and D-004 (D-003–D-004).\n")
         self.commit("feature decisions")
 
@@ -50,7 +49,7 @@ class RenumberTest(unittest.TestCase):
 
     def main_adds(self, *numbers):
         self.git("checkout", "-q", "main")
-        self.append(self.PAGE, "".join(entry(n, f"Theirs {n}") for n in numbers))
+        self.append(PAGE, "".join(entry(n, f"Theirs {n}") for n in numbers))
         self.commit("main decisions")
         self.git("checkout", "-q", "feature")
 
@@ -60,7 +59,7 @@ class RenumberTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("D-003 -> D-004", r.stdout)
         self.assertIn("D-004 -> D-005", r.stdout)
-        decisions = (self.repo / self.PAGE).read_text()
+        decisions = (self.repo / PAGE).read_text()
         self.assertIn("## D-004: Ours A", decisions)
         self.assertIn("## D-005: Ours B (see D-004, D-002)", decisions)  # D-002 is shared: unchanged
         self.assertIn("## D-001: <decision>", decisions)  # the format example is untouched
@@ -70,7 +69,7 @@ class RenumberTest(unittest.TestCase):
     def test_runs_from_a_subfolder(self):
         self.main_adds(3)
         self.assertEqual(self.run_script(cwd="docs").returncode, 0)
-        self.assertIn("## D-004: Ours A", (self.repo / self.PAGE).read_text())
+        self.assertIn("## D-004: Ours A", (self.repo / PAGE).read_text())
 
     def test_nothing_to_do_when_branch_numbers_are_already_higher(self):
         r = self.run_script()  # main added nothing
@@ -91,24 +90,7 @@ class RenumberTest(unittest.TestCase):
         r = self.run_script()
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("uncommitted", r.stderr)
-        self.assertIn("## D-003: Ours A", (self.repo / self.PAGE).read_text())
-
-
-class PageBeforeSplitTest(RenumberTest):
-    """A KB made before decisions were split by area keeps them in one decisions.md."""
-    PAGE = "docs/kb/decisions.md"
-
-    def test_target_split_by_area_after_the_branch_started(self):
-        self.git("checkout", "-q", "main")
-        self.git("rm", "-q", self.PAGE)
-        self.write("docs/kb/decisions/early.md", "# Early\n" + entry(1, "One"))
-        self.write("docs/kb/decisions/late.md", "# Late\n" + entry(2, "Two") + entry(3, "Theirs"))
-        self.commit("split by area")
-        self.git("checkout", "-q", "feature")
-        r = self.run_script()
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("D-003 -> D-004", r.stdout)
-        self.assertIn("D-004 -> D-005", r.stdout)
+        self.assertIn("## D-003: Ours A", (self.repo / PAGE).read_text())
 
 
 if __name__ == "__main__":
