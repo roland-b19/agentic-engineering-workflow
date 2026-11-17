@@ -24,7 +24,8 @@ FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 # COMMENT, DECISION and is_decision_file are also used by merge-branch/scripts/renumber_decisions.py;
 # COMMENT, EXEMPT and frontmatter by kb_search.py;
-# COMMENT, FENCE and INLINE_CODE by plan-feature/scripts/check_plan.py.
+# COMMENT, FENCE and INLINE_CODE by plan-feature/scripts/check_plan.py;
+# COMMENT and is_decision_file by setup/setup.py.
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 DECISION = re.compile(r"^## D-(\d+):", re.M)
 CONFLICT = re.compile(r"^(<<<<<<<|>>>>>>>) ", re.M)  # "=======" alone is also a markdown heading underline
