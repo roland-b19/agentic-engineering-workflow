@@ -19,7 +19,7 @@ import sys
 
 # Every change touches these; merge-branch's "Bring the branch up to date" (SKILL.md step 3.3) resolves
 # them at each merge. Keep the two lists the same.
-ROUTINE = ("docs/kb/decisions.md", "docs/kb/status.md", "docs/kb/INDEX.md", "docs/kb/log/")
+ROUTINE = ("docs/kb/decisions/", "docs/kb/status.md", "docs/kb/INDEX.md", "docs/kb/log/")
 
 
 def git(cwd, *args):

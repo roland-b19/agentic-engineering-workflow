@@ -17,8 +17,8 @@ last_verified: 2026-11-17
 | Planning | done: the plan-feature skill, one plan page per feature, a fresh-context review and the user's approval (D-022, D-043 to D-047); not yet tried on a real feature |
 | Implementation | nothing to add: it follows a complete plan (D-050) |
 | Testing and verification | done for now (D-033 to D-036); the per-stack setup pages are not yet tried on a real project |
-| Code review | started: being designed in its own session with the user's ideas |
-| CI and PRs | done (D-026 to D-030); `main` here is protected |
+| Code review | planned: local reviews by risk tier with a proof table in each PR, at most 3 rounds, a hook on the PR body (D-051 to D-059); [plan](plans/code-review.md), waiting for the user's approval |
+| CI and PRs | done (D-026, D-028, D-029, D-051, D-056); `main` here is protected |
 | Deploy | per project: each project makes its own skill with make-skill (D-050) |
 | Parallel agents and sessions | started: every writer in its own git worktree, reaching main through a PR, with hooks that guard the main folder, warn on overlap and require `Owns:` in briefs (D-026, D-028, D-048); plans split work by file ownership and merge order (D-046); launching, tracking and orchestrating sessions not designed |
 
@@ -28,7 +28,6 @@ More stages may be added as the research goes on.
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6) and takes the research in with change-decision (D-040).
 - Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)? Does Claude reach for kb_search when INDEX names no page, and do its top 5 hold the answer (D-042)? Plan one feature with plan-feature: does review-plan find real gaps, and can a new session build from the plan page alone (D-045)?
 - After this change merges and local main is updated, confirm in a new session that the guard hook fires: an edit in the main folder is refused, and a start_session brief without `Owns:` is refused in the desktop app (the MCP tool matcher is untested there).
-- `decisions.md` is at 230 of its 250 lines; split it by area before it passes the cap (maintain-kb rule 6).
 
 ## Open questions
 - How to package everything as the setup skill (D-002). To be decided near the end of the project. The user will use the workflow in other projects only once it's finished. Until then, everything lives in this repo as project-level files. Known requirements:
@@ -39,6 +38,6 @@ More stages may be added as the research goes on.
   - merge each skill's `assets/hook-settings.json` (maintain-kb, verify, merge-branch) into the target's `.claude/settings.json`; the guard's off switch (`claude.mainFolderWrites`) is per-clone git config that only the user sets (D-048)
   - apply the conventions gotchas: `!.claude/` and `.claude/worktrees/` in `.gitignore` when needed, `.worktreeinclude` and `worktree.symlinkDirectories` for what worktrees need
   - add `docs/kb/log/*.md merge=union` to the target's `.gitattributes` (D-026)
-  - set the target up for PRs with merge-branch's `references/setup-github.md`: its one check command, the CI workflow, and default-branch protection with the user's OK (D-030, D-048)
+  - set the target up for PRs with merge-branch's `references/setup-github.md`: its one check command, the CI workflow, and default-branch protection with the user's OK (D-048, D-051)
   - for each language the target project uses, install the official `<lang>-lsp` plugin and its language server binary, and enable it in the project's `.claude/settings.json` `enabledPlugins`; each machine also runs `claude plugin install <plugin>@claude-plugins-official --scope project` (D-041)
   - copy the workflow from git (a clone or `git archive`), not from a working folder, so local files such as `__pycache__` stay out

@@ -8,7 +8,7 @@
 ## Pages
 - [domain](domain.md) — <one-line summary of the product and its domain>
 - [architecture](architecture.md) — <one-line summary>
-- [decisions](decisions.md) — active decisions (D-NNN) with reasons and rejected alternatives
+- decisions (D-NNN), with reasons and rejected alternatives, one page per area: [general](decisions/general.md)
 - [conventions](conventions.md) — <one-line summary>
 - [status](status.md) — in progress, next steps, open questions
 

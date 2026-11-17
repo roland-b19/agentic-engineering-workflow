@@ -29,7 +29,7 @@ docs/kb/
   INDEX.md
   domain.md
   architecture.md
-  decisions.md
+  decisions/        one page of decisions per area
   conventions.md
   status.md
   log/YYYY-MM.md
@@ -46,7 +46,7 @@ Every page except INDEX, `log/` and `archive/` starts with frontmatter (`summary
 1. **Collect.** From this conversation, list everything durable that happened: decisions and the alternatives rejected, product and domain facts the user explained (features, specs, business rules, terms, config values and their reasons), changes to how the system works, new conventions or gotchas, user preferences, finished work and open threads. In a git repo, also run `git status --short` and `git diff --stat` to catch changes the conversation doesn't mention. Drop anything transient, such as chat, or debugging dead ends that don't teach a gotcha.
 2. **Route** each item to its one home. Search for the item first (see Search) and update the page that already holds it, so no fact gets a second home:
    - product, spec, domain rule, term, or a config value and its reason → `domain.md`
-   - decision → a new `D-NNN` entry in `decisions.md` (if it replaces an older decision, apply rule 4)
+   - decision → a new `D-NNN` entry, the next number after the highest in `decisions/` and `archive/decisions.md`, at the bottom of the `decisions/<area>.md` page for its area (if it replaces an older decision, apply rule 4). A new area gets a page from `.claude/skills/maintain-kb/assets/decisions.md`, plus an INDEX entry
    - how the system works → the relevant section of `architecture.md` or a topic page
    - the project's one way to do a job, a deprecated pattern, a gotcha or a preference → `conventions.md`
    - remaining usages of a deprecated pattern → `status.md`

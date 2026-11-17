@@ -1,11 +1,11 @@
 ---
-summary: Active project decisions with their reasons and rejected alternatives.
+summary: Decisions on <area>, with their reasons and rejected alternatives.
 last_verified: <YYYY-MM-DD>
 ---
 
-# Decisions
+# Decisions: <area>
 
-Newest at the bottom. Superseded decisions move to `archive/decisions.md`.
+Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions move to `archive/decisions.md`.
 
 <!-- Entry format:
 ## D-001: <decision> (<YYYY-MM-DD>)

@@ -33,7 +33,7 @@ GitHub's PR merge ignores `merge=union`, so the branch must already contain the 
    - If it prints a mapping, review `git diff`: revert any hunk where the `D-NNN` isn't a reference to a KB decision (a test fixture, another kind of ID). Then commit with the message `Renumber decisions after <target> (<old> -> <new>, ...)`.
    - If it prints "nothing to renumber", go on.
 3. **Merge the target in:** run `git merge <target>`. Merging (never rebasing) keeps the branch's history, so a pushed branch needs no force-push. Resolve each conflict by what both sides meant, never by taking one side whole:
-   - **`docs/kb/decisions.md`:** keep the target's entries, then the branch's, in number order.
+   - **Decision pages (`docs/kb/decisions/*.md`):** keep the target's entries, then the branch's, in number order.
    - **`docs/kb/status.md` and `docs/kb/INDEX.md`:** rewrite the section so it describes the state after both changes. Do this even when git merged them without a conflict: two "current state" lines that each describe one side are wrong together.
    - **`docs/kb/log/*.md`:** these merge on their own (`merge=union` in `.gitattributes`). If one conflicts anyway, keep both entries in date order.
    - **Other KB pages and code:** combine both intents. When the two intents contradict each other (one side removes what the other extends, or both change one behaviour in different ways), stop and ask the user, showing both sides.

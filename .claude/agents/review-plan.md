@@ -13,7 +13,7 @@ The delegation message gives the plan page's path, for example `docs/kb/plans/ex
 
 ## Steps
 1. Read `.claude/skills/plan-feature/references/checklist.md`, then the plan page.
-2. Read `docs/kb/INDEX.md` and the KB conventions page. For each decision the plan names, read only its entry: Grep `docs/kb/decisions.md` for `^## D-NNN:` with enough lines after it. Read the other KB pages the index points to for the plan's area.
+2. Read `docs/kb/INDEX.md` and the KB conventions page. For each decision the plan names, read only its entry: Grep `docs/kb/decisions/` for `^## D-NNN:` with enough lines after it. Read the other KB pages the index points to for the plan's area.
 3. Check every core item of the checklist, and each conditional item whose condition holds, including one whose condition holds but which the plan leaves out.
 4. Check the plan against the repo: every file a step changes or deletes exists, every file a step creates doesn't yet, the steps reuse the project's one way to do each job from the conventions page, and no step contradicts an active decision.
 5. Read each step as its builder: note every place where you would have to guess, choose between designs, or ask what something means.

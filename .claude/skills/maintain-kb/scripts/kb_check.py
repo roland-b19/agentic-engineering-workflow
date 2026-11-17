@@ -22,17 +22,24 @@ from pathlib import Path
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
-# COMMENT, DECISION and DECISION_FILES (relative to the KB folder) are also used by
-# merge-branch/scripts/renumber_decisions.py; COMMENT, EXEMPT and frontmatter by kb_search.py;
+# COMMENT, DECISION and is_decision_file are also used by merge-branch/scripts/renumber_decisions.py; COMMENT, EXEMPT and frontmatter by kb_search.py;
 # COMMENT, FENCE and INLINE_CODE by plan-feature/scripts/check_plan.py.
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 DECISION = re.compile(r"^## D-(\d+):", re.M)
-DECISION_FILES = ("decisions.md", "archive/decisions.md")
 CONFLICT = re.compile(r"^(<<<<<<<|>>>>>>>) ", re.M)  # "=======" alone is also a markdown heading underline
 EXEMPT = ("log", "archive")  # history folders: no frontmatter, need not be indexed
 PLANS = "plans"  # feature plan pages, written by the plan-feature skill
 INDEX_MAX, PAGE_MAX = 60, 250  # caps from maintain-kb SKILL.md rule 6
 STALE_DAYS = 60  # a page whose last_verified is older than this many days gets a warning
+
+
+def is_decision_file(rel):
+    """True for a page that holds decisions, by its path relative to the KB folder: one page per area
+    in decisions/, plus archive/decisions.md. decisions.md is the single page a KB had before it was
+    split by area; it is still read, so a branch made before the split renumbers right."""
+    parts = rel.split("/")
+    return rel in ("decisions.md", "archive/decisions.md") or (
+        len(parts) == 2 and parts[0] == "decisions" and parts[1].endswith(".md"))
 
 
 def frontmatter(text):
@@ -97,7 +104,7 @@ def main():
 
         if CONFLICT.search(text):
             errors.append(f"ERROR {rel}: merge conflict markers left in the page")
-        if rel in DECISION_FILES:
+        if is_decision_file(rel):
             for n in DECISION.findall(uncommented):
                 d = f"D-{n}"
                 if d in decided:
