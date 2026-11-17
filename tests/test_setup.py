@@ -2,6 +2,7 @@
 import ast
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -416,6 +417,83 @@ class UpdateTest(SetupCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("changed in the workflow and in the project", r.stdout)
         self.assertEqual(self.commands()["python3 a_hook.py"]["timeout"], 15)
+
+
+class StateTableTest(SetupCase):
+    """Every state an item can be in, for files, CLAUDE.md sections and hooks, in one update: the
+    workflow adds, removes or changes it (base, new), and the project has none, the base's, the new
+    one or its own. The rule for each: the project's change is never lost without a needs-you line,
+    a project that had the base gets the new one, and a project that already has the new one gets
+    no line at all."""
+
+    CASES = [(b, n, p) for b, n in ((None, "A"), ("A", None), ("A", "B")) for p in (None, "A", "B", "C")]
+    TIMEOUT = {"A": 10, "B": 20, "C": 30}
+
+    def names(self, kind):
+        return [f"{kind}{i:02d}" for i in range(len(self.CASES))]
+
+    def claude(self, values):
+        return "# Workflow\n\n" + "".join(f"## {name}\n{v}\n\n" for name, v in values if v)
+
+    def asset(self, values):
+        return json.dumps({"hooks": {"Stop": [{"hooks": [
+            {"type": "command", "command": name, "timeout": self.TIMEOUT[v]} for name, v in values if v]}]}})
+
+    def side(self, i):
+        """(files, CLAUDE.md, hook asset) of the workflow at the base (i=0) or the new commit (i=1)."""
+        rows = [(case[i], f, s, h) for case, f, s, h in
+                zip(self.CASES, self.names("file"), self.names("sect"), self.names("hook"))]
+        files = {f".claude/skills/m/{f}.md": f"{v}\n" for v, f, _, _ in rows if v}
+        return (files, self.claude([(s, v) for v, _, s, _ in rows]),
+                self.asset([(h, v) for v, _, _, h in rows]))
+
+    def base_files(self):
+        files, claude, asset = self.side(0)
+        manifest = MANIFEST | {"claude_md_sections": self.names("sect")}
+        return super().base_files() | files | {"setup/manifest.json": json.dumps(manifest), "CLAUDE.md": claude,
+                                               ".claude/skills/m/assets/hook-settings.json": asset}
+
+    def test_every_state(self):
+        self.assertEqual(self.setup("install").returncode, 0)
+        projects = [case[2] for case in self.CASES]
+        for (_, _, v), f in zip(self.CASES, self.names("file")):
+            path = self.target / f".claude/skills/m/{f}.md"
+            if v:
+                self.write(self.target, f".claude/skills/m/{f}.md", f"{v}\n")
+            elif path.exists():
+                path.unlink()
+        self.write(self.target, "CLAUDE.md", self.claude(zip(self.names("sect"), projects)))
+        settings = self.settings()
+        settings["hooks"]["Stop"] = json.loads(self.asset(zip(self.names("hook"), projects)))["hooks"]["Stop"]
+        self.write(self.target, ".claude/settings.json", json.dumps(settings))
+
+        files, claude, asset = self.side(1)
+        gone = [f".claude/skills/m/{f}.md" for (b, n, _), f in zip(self.CASES, self.names("file")) if b and not n]
+        self.land(3, "Every state", files | {"CLAUDE.md": claude, ".claude/skills/m/assets/hook-settings.json": asset},
+                  delete=gone)
+        r = self.setup("update")
+        self.assertIn(r.returncode, (0, 1), r.stderr)
+        needs = r.stdout.partition("needs you:\n")[2]
+        timeouts = {c: t for c, t in ((c, h.get("timeout")) for c, h in self.commands().items())}
+        sections = dict(re.findall(r"^## (sect\d+)\n(.*)$", self.read("CLAUDE.md"), re.MULTILINE))
+        found = {}
+        for f, s, h in zip(self.names("file"), self.names("sect"), self.names("hook")):
+            path = self.target / f".claude/skills/m/{f}.md"
+            found[f"{f}.md"] = path.read_text().rstrip("\n") if path.exists() else None
+            found[f"'{s}'"] = sections.get(s)
+            found[f"Stop: {h}"] = next((v for v, t in self.TIMEOUT.items() if t == timeouts.get(h)), None)
+        for i, (b, n, p) in enumerate(self.CASES):
+            for token in (f"file{i:02d}.md", f"'sect{i:02d}'", f"Stop: hook{i:02d}"):
+                with self.subTest(item=token, base=b, new=n, project=p):
+                    have = found[token]
+                    if p == n:
+                        self.assertEqual(have, p)
+                        self.assertNotIn(token, r.stdout)
+                    elif p == b:
+                        self.assertEqual(have, n)
+                        self.assertNotIn(token, needs)
+                    else:
+                        self.assertTrue(have == p or token in needs, f"{token} is {have!r} with no needs-you line")
 
 
 class OldBaseTest(SetupCase):
