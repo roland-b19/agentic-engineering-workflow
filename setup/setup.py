@@ -482,9 +482,10 @@ def update(clone, target):
 
     claude_md = original = (run.read("CLAUDE.md") or b"").decode() or None
     base_md, new_md = base.text("CLAUDE.md"), new.text("CLAUDE.md")
-    for heading in new.manifest["claude_md_sections"]:
-        b = get_section(base_md, heading)
-        n = get_section(new_md, heading)
+    base_heads, new_heads = base.manifest["claude_md_sections"], new.manifest["claude_md_sections"]
+    for heading in dict.fromkeys(base_heads + new_heads):  # a section that stops shipping is removed, as a file is
+        b = get_section(base_md, heading) if heading in base_heads else None
+        n = get_section(new_md, heading) if heading in new_heads else None
         have = get_section(claude_md, heading)
         what = f"CLAUDE.md '{heading}' section"
         if have is None:

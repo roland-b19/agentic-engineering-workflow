@@ -382,6 +382,8 @@ class UpdateTest(SetupCase):
                   {"setup/manifest.json": json.dumps(MANIFEST | {"claude_md_sections": []})})
         r = self.setup("update")
         self.assertIn("  PR #3: Change the golden rules\n", r.stdout)
+        self.assertIn("removed the CLAUDE.md 'Golden rules' section (removed from the workflow)", r.stdout)
+        self.assertNotIn("## Golden rules", self.read("CLAUDE.md"))
 
     def test_a_section_removed_upstream_and_here(self):
         self.write(self.target, "CLAUDE.md", "# Project\n")
