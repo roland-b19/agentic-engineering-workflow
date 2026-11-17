@@ -1,6 +1,6 @@
 ---
 summary: What the workflow product is and who it serves, plus the Claude Code behaviour every design here depends on.
-last_verified: 2026-11-16
+last_verified: 2026-11-17
 ---
 
 # Product and domain
@@ -20,6 +20,7 @@ These facts constrain every design choice. Re-check them when Claude Code update
   - `PreCompact` stdout on success is appended to the compaction instructions, so it can steer the summary; exit code 2 blocks compaction. It cannot make Claude act. (Verified in the v2.1.312 binary.)
   - `SessionEnd` cannot reach the model; it can only leave files for the next session.
   - `Stop` exit code 2 keeps Claude working, with the hook's stderr as the reason. Its input has `stop_hook_active` (true when Claude is already continuing because of a stop hook). Claude Code ends the turn anyway after 8 blocks in a row with no tool call between them (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`). (Docs checked 2026-11-16.)
+  - `PreToolUse` exit code 2 blocks the tool call, MCP tools included, and its stderr goes to Claude as the reason. `PostToolUse` exit code 2 shows stderr to Claude after the tool ran, and `hookSpecificOutput.additionalContext` adds context instead. A failed Bash call fires `PostToolUseFailure`, not `PostToolUse`. Tool-hook input includes `tool_use_id`, `session_id`, `cwd` and `transcript_path`. A matcher of only letters, digits, `_` and `|` is an exact list of tool names, so `Edit|Write` misses `NotebookEdit`. (Docs checked 2026-11-17.)
   - A session only loads hook settings from directories that had a settings file when it started. A newly created `.claude/settings.json` needs a new session.
 - **Testing features** (docs checked 2026-11-16):
   - Bundled `/run` launches and drives the app, and bundled `/verify` runs the app to confirm a change, without falling back to tests. A project skill named `verify` at the repo root replaces the bundled one.
@@ -44,7 +45,7 @@ These facts constrain every design choice. Re-check them when Claude Code update
   - With `!.claude/` in `.gitignore`, `.claude/worktrees/` shows as untracked unless it is ignored too (confirmed).
 
 ## Domain rules: how GitHub behaves
-These facts constrain the PR flow (D-027 to D-030). Re-check them when GitHub changes.
+These facts constrain the PR flow (D-028 to D-030, D-043). Re-check them when GitHub changes.
 - **PR merges ignore `.gitattributes` merge drivers**, including the built-in `union` (community discussion 9288, checked 2026-11-16). Only a local `git merge` uses them.
 - **Branch protection** (and rulesets) work on private repos only with GitHub Pro, Team or Enterprise; GitHub Free has them on public repos only. The user's account is on Pro (checked 2026-11-16). `enforce_admins` makes the rules hold for the repo owner's token too.
 - **Actions minutes** on private repos are free up to the plan's monthly allowance and need no card; Linux runners count once per minute, Windows and macOS several times over. Public repos don't use the allowance.

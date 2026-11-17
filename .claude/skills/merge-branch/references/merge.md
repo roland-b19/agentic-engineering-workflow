@@ -11,7 +11,7 @@ Steps 1–4 are in the merge-branch skill. `<target>`, `<main>`, `<branch>` and 
 1. If this session is in the main folder, run `git switch <main>` there.
 2. Run `git fetch origin`. All worktrees share one set of refs, so this one fetch serves them all. Don't prune yet: step 7 needs the branch's remote-tracking ref.
 3. Move local `<main>` to `<target>`, by a fast-forward only:
-   - **The main folder has `<main>` checked out:** run `git -C <main folder> merge --ff-only <target>`. If local changes there would be overwritten, another session is writing in the main folder: stop and tell the user which files block the update; don't touch them.
+   - **The main folder has `<main>` checked out:** run `git -C <main folder> merge --ff-only <target>`. If local changes there would be overwritten, someone is writing in the main folder (the user, or a session the guard hook missed): stop and tell the user which files block the update; don't touch them.
    - **It is on another branch** (its session is working on a change): run `git fetch . <target>:<main>`, a local fetch with no network round trip.
 
 ## 7. Clean up
@@ -23,7 +23,7 @@ Golden rule 2: the branch and its worktree are dead once merged. Remove the loca
 
 `git branch -d` accepts a branch merged into its upstream (the remote-tracking ref, still there because step 6 didn't prune) or into the HEAD where it runs. Never use `-D` to get past a refusal without the user's OK: it means some work may be lost.
 
-Then run `git fetch --prune origin`, which drops the branch's remote-tracking ref; GitHub deleted the branch itself on merge (a repo setting, `.claude/skills/merge-branch/references/setup-github.md` step 5).
+Then run `git fetch --prune origin`, which drops the branch's remote-tracking ref; GitHub deleted the branch itself on merge (a repo setting, `.claude/skills/merge-branch/references/setup-github.md` step 6).
 
 ## 8. Verify and report
 1. `git -C <main folder> rev-parse <main> <target>` prints the same commit twice.
