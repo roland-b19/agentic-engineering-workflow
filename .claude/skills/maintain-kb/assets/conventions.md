@@ -17,7 +17,7 @@ last_verified: <YYYY-MM-DD>
 - **Checks:** the verify skill has run at the change's test tier, <the one check command> passes, and review-change has run; its PR body lists every finding as fixed or with a reason.
 - **Risk tiers:** review-change's tier script reads the two lists below from the default branch's copy of this page; a changed file in neither list is Medium.
   - **Low:** `docs/**`, `**/README.md` (add the project's test folders)
-  - **High:** `.github/**`, `.claude/settings*.json`, `**/hook-settings.json` (add the project's auth, payments, installer and data-migration paths)
+  - **High:** `.github/**`, `.claude/settings*.json`, `**/hook-settings.json`, `**/*_hook.py` (add the project's auth, payments, installer and data-migration paths)
 - **Merge on green:** off
 
 Deprecated patterns: none.
