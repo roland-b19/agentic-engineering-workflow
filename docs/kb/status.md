@@ -20,7 +20,7 @@ last_verified: 2026-11-17
 | Code review | not started |
 | CI and PRs | done (D-026 to D-030); `main` here is protected |
 | Deploy | not started |
-| Parallel agents and sessions | started: every writer in its own git worktree, reaching main through a PR, with hooks that guard the main folder, warn on overlap and require `Owns:` in briefs (D-026, D-028, D-043); splitting work across agents and orchestration not designed |
+| Parallel agents and sessions | started: every writer in its own git worktree, reaching main through a PR, with hooks that guard the main folder, warn on overlap and require `Owns:` in briefs (D-026, D-028, D-048); splitting work across agents and orchestration not designed |
 
 More stages may be added as the research goes on.
 
@@ -37,9 +37,9 @@ More stages may be added as the research goes on.
   - install the golden rules into the target project's `CLAUDE.md`
   - in an existing codebase, run audit-project before maintain-kb init
   - an update mode that brings later workflow changes, agents included, into installed projects, keeping their adaptations (D-019)
-  - merge each skill's `assets/hook-settings.json` (maintain-kb, verify, merge-branch) into the target's `.claude/settings.json`; the guard's off switch (`claude.mainFolderWrites`) is per-clone git config that only the user sets (D-043)
+  - merge each skill's `assets/hook-settings.json` (maintain-kb, verify, merge-branch) into the target's `.claude/settings.json`; the guard's off switch (`claude.mainFolderWrites`) is per-clone git config that only the user sets (D-048)
   - apply the conventions gotchas: `!.claude/` and `.claude/worktrees/` in `.gitignore` when needed, `.worktreeinclude` and `worktree.symlinkDirectories` for what worktrees need
   - add `docs/kb/log/*.md merge=union` to the target's `.gitattributes` (D-026)
-  - set the target up for PRs with merge-branch's `references/setup-github.md`: its one check command, the CI workflow, and default-branch protection with the user's OK (D-030, D-043)
+  - set the target up for PRs with merge-branch's `references/setup-github.md`: its one check command, the CI workflow, and default-branch protection with the user's OK (D-030, D-048)
   - for each language the target project uses, install the official `<lang>-lsp` plugin and its language server binary, and enable it in the project's `.claude/settings.json` `enabledPlugins`; each machine also runs `claude plugin install <plugin>@claude-plugins-official --scope project` (D-041)
   - copy the workflow from git (a clone or `git archive`), not from a working folder, so local files such as `__pycache__` stay out

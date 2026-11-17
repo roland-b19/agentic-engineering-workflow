@@ -45,7 +45,7 @@ These facts constrain every design choice. Re-check them when Claude Code update
   - With `!.claude/` in `.gitignore`, `.claude/worktrees/` shows as untracked unless it is ignored too (confirmed).
 
 ## Domain rules: how GitHub behaves
-These facts constrain the PR flow (D-028 to D-030, D-043). Re-check them when GitHub changes.
+These facts constrain the PR flow (D-028 to D-030, D-048). Re-check them when GitHub changes.
 - **PR merges ignore `.gitattributes` merge drivers**, including the built-in `union` (community discussion 9288, checked 2026-11-16). Only a local `git merge` uses them.
 - **Branch protection** (and rulesets) work on private repos only with GitHub Pro, Team or Enterprise; GitHub Free has them on public repos only. The user's account is on Pro (checked 2026-11-16). `enforce_admins` makes the rules hold for the repo owner's token too.
 - **Actions minutes** on private repos are free up to the plan's monthly allowance and need no card; Linux runners count once per minute, Windows and macOS several times over. Public repos don't use the allowance.
