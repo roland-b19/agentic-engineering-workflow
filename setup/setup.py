@@ -6,8 +6,8 @@ Usage:
   python3 -I <clone>/setup/setup.py update <clone> <target>
 
 <clone> is a clone of the workflow repo; <target> is the project's top folder, a git repo.
-Everything comes from the clone's commits through git, never its working folder, so local files
-(such as __pycache__) stay out. What ships is in setup/manifest.json at that commit.
+Everything it installs comes from the clone's commits through git, never its working folder, so local
+files (such as __pycache__) stay out; only its helper modules (risk_tier, kb_check) load from the folder. What ships is in setup/manifest.json at that commit.
 
 install copies the shipped files, the CLAUDE.md sections, the hook entries without a `<...>`
 placeholder and the .gitignore lines, and records the clone's repo and commit in
