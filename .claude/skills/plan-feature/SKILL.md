@@ -41,14 +41,15 @@ A feature needs a plan when it adds or changes what the product or workflow does
 ## 7. Get the user's approval
 1. Run the check script again; it must pass.
 2. Send the user a short summary: the goal, the done criteria, one line per step, the work split if any, the decisions it rests on, and the review findings you fixed or left open. Ask them to approve.
-3. Only on the user's approval in chat, set `Status: approved <today>` on the page and commit. If they ask for changes, go back to step 3 or 4.
+3. Only on the user's approval in chat, set `Status: approved <today>` on the page and commit. If they ask for changes, go back to step 3 or 4. A plan with a work split then goes to its own PR right away (section 1 of the reference in step 8.1), because the parts' sessions read it from the default branch.
 
 ## 8. Build from the plan
-1. **Work split:** this session builds the first part. For each other part, start a writing session in its own worktree, the way the KB conventions page says. Its brief names the plan page and the part, the files it alone may change (its `Owns:` line), and that it opens its PR with merge-branch. Parts merge in the table's order: a part whose "needs merged first" parts aren't in the default branch yet waits for them.
+1. **Work split:** follow `.claude/skills/plan-feature/references/work-split.md`: this session builds part A, starts a session for each other part, tracks them and merges them in the table's order on the user's word.
 2. Build the steps in order. For each step, write its tests as the verify skill says, and tick its box (`[x]`) in the same commit as the step.
 3. If a step turns out to need a design choice the plan doesn't settle, stop building it. Settle the choice with the user (step 3), update the plan, and get the user's approval of the change before you go on.
 
 ## 9. Finish
+With a work split, first run section 5, Finish, of `.claude/skills/plan-feature/references/work-split.md`.
 1. When every step and done criterion is ticked, and every part of a work split is merged, set `Status: done <today>`.
 2. Archive the page with `git mv` the way maintain-kb's rule on archiving says, and update the feature's line on the KB status page to the present.
 3. Run the checks on the KB conventions page, then audit-project and merge-branch, as the project's rules say for a finished feature.

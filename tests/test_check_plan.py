@@ -8,6 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / ".claude/skills/plan-feature/scripts/check_plan.py"
 TEMPLATE = ROOT / ".claude/skills/plan-feature/assets/plan.md"
+sys.path.insert(0, str(CHECK.parent))
+sys.dont_write_bytecode = True
+from check_plan import split_rows  # noqa: E402
 
 SPLIT = """
 ## Work split
@@ -146,6 +149,12 @@ class CheckPlanTest(unittest.TestCase):
     def test_split_part_owns_nothing(self):
         rows = "| A | 1 | src/api | — |\n| B | 2 | `src/ui/` | — |"
         self.assert_error(plan(extra=SPLIT.format(rows=rows)), "part A owns no files")
+
+    def test_split_rows(self):
+        body = SPLIT.format(rows="| A | 1–2 | `src/api/` | — |\n| B | 3 | `src/ui/`, `tests/ui/` | A, none |\n| C | 4 | `x/` |")
+        self.assertEqual(split_rows(body), [("A", ["src/api/"], []),
+                                            ("B", ["src/ui/", "tests/ui/"], ["A"]),
+                                            ("C", ["x/"], None)])
 
 
 if __name__ == "__main__":
