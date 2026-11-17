@@ -113,7 +113,7 @@ class ListPrsTest(unittest.TestCase):
     def test_prs_since_the_approval_date(self):
         prs, cmd = self.run_gh([pr(1, "claude/f-a-1")], since="2026-11-17")
         self.assertEqual(prs, [pr(1, "claude/f-a-1")])
-        self.assertEqual(cmd[-2:], ["--search", "created:>=2026-11-17"])
+        self.assertEqual(cmd[-2:], ["--search", "created:>=2026-11-16"])
 
     def test_no_date_no_search(self):
         self.assertNotIn("--search", self.run_gh([])[1])

@@ -21,6 +21,7 @@ import json
 import re
 import subprocess
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -119,11 +120,12 @@ def list_branches(cwd):
 
 
 def list_prs(cwd, since=None):
-    """gh's PRs (created on or after `since`, a YYYY-MM-DD date, when given), or None (after a message
-    on stderr) when gh fails or returns a full page, which may leave out a merged part's PR."""
+    """gh's PRs (created since the day before `since`, a YYYY-MM-DD date, when given: GitHub dates are
+    UTC, the plan's is local), or None (after a message on stderr) when gh fails or returns a full page,
+    which may leave out a merged part's PR."""
     cmd = ["gh", "pr", "list", "--state", "all", "--limit", str(GH_LIMIT), "--json", GH_FIELDS]
     if since:
-        cmd += ["--search", f"created:>={since}"]
+        cmd += ["--search", f"created:>={date.fromisoformat(since) - timedelta(days=1)}"]
     try:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)
     except OSError as e:
