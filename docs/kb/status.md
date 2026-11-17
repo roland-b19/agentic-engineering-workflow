@@ -12,7 +12,7 @@ last_verified: 2026-11-16
 | Capturing repeatable work as skills and subagents | done: make-skill (D-008, D-023) |
 | Clean project and hand-off readiness | done (D-017); dead-code tools wait for the code review stage |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
-| Token and usage optimization | principle adopted (D-004); dedicated research not started; the user will come back to it |
+| Token and usage optimization | done: the principle (D-004) is enough; the user wants no further research |
 | Requirements and spec | per project, nothing in the workflow (D-043) |
 | Planning | started: features are planned in a new session that builds them (D-022); how planning is done is not designed |
 | Implementation | nothing to add: it follows a complete plan (D-043) |
