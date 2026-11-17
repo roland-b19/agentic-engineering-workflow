@@ -8,6 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / ".claude/skills/plan-feature/scripts/check_plan.py"
 TEMPLATE = ROOT / ".claude/skills/plan-feature/assets/plan.md"
+sys.path.insert(0, str(CHECK.parent))
+sys.dont_write_bytecode = True
+from check_plan import split_rows  # noqa: E402
 
 SPLIT = """
 ## Work split
@@ -105,6 +108,11 @@ class CheckPlanTest(unittest.TestCase):
     def test_autolink_is_not_a_placeholder(self):
         self.assertEqual(self.check(plan(extra="Spec: <https://example.com/csv>\n"))[0], 0)
 
+    def test_html_tags_are_not_placeholders(self):
+        extra = '<details open>\n<summary>Notes</summary>\n<img src="x.png" alt="x"><br/>\n</details>\n'
+        self.assertEqual(self.check(plan(extra=extra))[0], 0)
+        self.assert_error(plan(extra="Owner: <a person on the team>\n"), "placeholder <a person on the team>")
+
     def test_no_steps(self):
         self.assert_error(plan(steps="Build it."), "no numbered steps")
 
@@ -141,6 +149,12 @@ class CheckPlanTest(unittest.TestCase):
     def test_split_part_owns_nothing(self):
         rows = "| A | 1 | src/api | — |\n| B | 2 | `src/ui/` | — |"
         self.assert_error(plan(extra=SPLIT.format(rows=rows)), "part A owns no files")
+
+    def test_split_rows(self):
+        body = SPLIT.format(rows="| A | 1–2 | `src/api/` | — |\n| B | 3 | `src/ui/`, `tests/ui/` | A, none |\n| C | 4 | `x/` |")
+        self.assertEqual(split_rows(body), [("A", ["src/api/"], []),
+                                            ("B", ["src/ui/", "tests/ui/"], ["A"]),
+                                            ("C", ["x/"], None)])
 
 
 if __name__ == "__main__":

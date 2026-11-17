@@ -43,6 +43,12 @@ These facts constrain every design choice. Re-check them when Claude Code update
   - Hook input `cwd` is the worktree root. The docs say `CLAUDE_PROJECT_DIR` stays at the main folder, but a test run showed the worktree path, so hooks find their root from `cwd`.
   - EnterWorktree and ExitWorktree (keep or remove) work only on worktrees made by EnterWorktree; remove deletes the folder and its branch. Archiving a desktop session removes a clean worktree but keeps the branch; uncommitted work is kept for about 30 days.
   - With `!.claude/` in `.gitignore`, `.claude/worktrees/` shows as untracked unless it is ignored too (confirmed).
+- **Parallel sessions** (docs checked 2026-11-17; the desktop app's tools as seen from inside a session the same day):
+  - The desktop app's `start_session` starts a session with a brief (`prompt`, plus `background` for a fresh one), in its own worktree (`use_worktree`), optionally cut from a local branch (`source_branch`), on a branch from `branch_name` (the app adds the user's prefix and a suffix: `branch_name: ps-spike-a` gave `claude/ps-spike-a-6cc78a`, confirmed 2026-11-17) and with a short handle (`name`). When a started session ends a turn, the app relays the first 400 characters of its report (its wrap-up recap, then its last message) and continues the starting session. Sessions on one machine message each other with `SendMessage`; a forwarded approval must quote the user. Cloud sessions send nothing back.
+  - Subagents run in the background by default, at most 20 at once, and may nest 3 levels deep.
+  - Agent teams are experimental (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`), terminal only, one team per session; teammates share a task list and mailboxes, and the docs don't say they get worktrees.
+  - `claude --bg "<prompt>"` starts a background session (a research preview) that moves itself into a worktree before editing; `claude agents` lists such sessions.
+  - `/batch` splits a change into 5 to 30 units, each a background subagent in its own worktree that opens its own PR.
 
 ## Domain rules: code review
 These facts constrain the review stage (D-051 to D-057). Sources, checked 2026-11-17: Anthropic's article "Solving code review at Anthropic" (claude.dev blog) and the Claude Code docs pages on local code review and GitHub Actions.

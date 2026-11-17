@@ -24,7 +24,11 @@ from kb_check import COMMENT, FENCE, INLINE_CODE  # noqa: E402
 REQUIRED = ("Goal", "Scope", "Done criteria", "Decisions", "Steps", "Cleanup and docs", "Approval")
 SECTION = re.compile(r"^## (.+?)\s*$", re.M)
 MARKER = re.compile(r"\bTBD\b|\bTODO\b|\?\?\?")
-PLACEHOLDER = re.compile(r"<(?![a-zA-Z][a-zA-Z0-9+.-]*:)[a-zA-Z][^<>\n]*>")  # not an autolink such as <https://…>
+# An HTML tag GitHub renders, such as <details> or <img src="x">, is not a placeholder either.
+HTML_TAG = (r"(?i:details|summary|br|hr|sub|sup|kbd|b|i|em|strong|code|pre|p|div|span|img|a|ins|del|"
+            r"table|thead|tbody|tr|td|th|ul|ol|li|blockquote|h[1-6]|picture|source)"
+            r"(?:\s+(?:open|[a-zA-Z-]+=(?:\"[^\"\n]*\"|'[^'\n]*')))*\s*/?>")
+PLACEHOLDER = re.compile(rf"<(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?!{HTML_TAG})[a-zA-Z][^<>\n]*>")  # not an autolink such as <https://…>
 STEP = re.compile(r"^\d+\. .*(?:\n[ \t]+\S.*)*", re.M)  # a numbered line plus its indented continuation lines
 CHECKBOX = re.compile(r"^- \[[ xX]\] ", re.M)
 STATUS = re.compile(r"^Status: (draft|approved \d{4}-\d{2}-\d{2}|done \d{4}-\d{2}-\d{2})\s*$", re.M)
@@ -43,19 +47,31 @@ def owned_overlap(a, b):
     return a == b or a.startswith(b + "/") or b.startswith(a + "/")
 
 
-def check_split(body):
-    """Errors in a work split table."""
+def split_rows(body):
+    """The work split's parts, in table order, as (part, owned paths, needed parts).
+
+    A row with fewer than 4 columns gives None for its needed parts."""
     rows = [[c.strip() for c in line.strip().strip("|").split("|")]
             for line in body.splitlines() if line.strip().startswith("|")]
     rows = [r for r in rows[1:] if not set("".join(r)) <= set("-: ")]  # drop the header and separator
+    parts = []
+    for row in rows:
+        owns = re.findall(r"`([^`]+)`", row[2]) if len(row) > 2 else []
+        needs = None if len(row) < 4 else [d.strip() for d in row[3].split(",") if d.strip().lower() not in NO_DEPS]
+        parts.append((row[0], owns, needs))
+    return parts
+
+
+def check_split(body):
+    """Errors in a work split table."""
+    rows = split_rows(body)
     if len(rows) < 2:
         return ["work split has fewer than two parts; remove the section or add parts"]
     errors, parts, claimed = [], set(), []  # claimed: (part, path) for the rows above
-    for row in rows:
-        if len(row) < 4:
-            errors.append(f"work split row '{row[0]}' needs 4 columns: part, steps, owns, needs merged first")
+    for part, owns, needs in rows:
+        if needs is None:
+            errors.append(f"work split row '{part}' needs 4 columns: part, steps, owns, needs merged first")
             continue
-        part, owns, needs = row[0], re.findall(r"`([^`]+)`", row[2]), row[3]
         if part in parts:
             errors.append(f"work split part {part} is listed twice")
         if not owns:
@@ -63,9 +79,8 @@ def check_split(body):
         for path in owns:
             errors += [f"work split parts {other} and {part} both own `{o}` / `{path}`"
                        for other, o in claimed if owned_overlap(path, o)]
-        for dep in (d.strip() for d in needs.split(",")):
-            if dep.lower() not in NO_DEPS and dep not in parts:
-                errors.append(f"work split part {part} needs {dep}, which is not listed above it")
+        errors += [f"work split part {part} needs {dep}, which is not listed above it"
+                   for dep in needs if dep not in parts]
         parts.add(part)
         claimed += [(part, path) for path in owns]
     return errors
