@@ -204,7 +204,7 @@ def check_brief(data):
     owns = OWNS.search(prompt)
     if not owns:
         return block("Add an `Owns:` line to the brief: the files or areas the new session may change, "
-                     "for example `Owns: .claude/skills/verify/, tests/test_verify_hook.py`, or "
+                     "for example `Owns: src/api/, tests/api/`, or "
                      "`Owns: nothing (read-only)`. Two writing sessions never own the same files, so "
                      "their changes don't clash. Then call start_session again.")
     # start_session's options that place the new session somewhere other than this folder.

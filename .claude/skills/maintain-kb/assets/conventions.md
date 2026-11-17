@@ -14,7 +14,10 @@ last_verified: <YYYY-MM-DD>
 - **Planning a feature:** the plan-feature skill, before any building.
 - **Finding code:** plain search (Grep, Glob, reads) for ideas and areas, starting from the KB architecture page. Where a language server plugin is installed, use the LSP tool only when an exact location is needed: a definition, every caller or reference before changing or removing something, or the exact line to edit; never to browse. Its automatic error reports stay on. No stored code indexes.
 - **Finding KB facts:** INDEX first; when it names no page, the KB search (maintain-kb SKILL.md, Search), then read the sections it points to. Grep only to list every occurrence of an exact string, such as a decision's usages.
-- **Checks:** the verify skill has run at the change's test tier, <the one check command> passes, and review-change has run; its PR body lists every finding as fixed or with a reason.
+- **Checks:** the verify skill has run at the change's test tier, the fast checks pass, and review-change has run; its PR body lists every finding as fixed or with a reason.
+  - **Fast checks** (the one check command): `<command>`
+  - **One end-to-end spec:** `<command>`
+  - **Targets:** <browsers or devices>
 - **Risk tiers:** review-change's tier script reads the two lists below from the default branch's copy of this page; a changed file in neither list is Medium.
   - **Low:** `docs/**`, `**/README.md` (add the project's test folders)
   - **High:** `.github/**`, `.claude/settings*.json`, `**/hook-settings.json`, `**/*_hook.py` (add the project's auth, payments, installer and data-migration paths)

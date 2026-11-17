@@ -153,6 +153,15 @@ class CheckTest(unittest.TestCase):
         self.decisions("<!--\n## D-001: <decision>\n-->\n## D-001: A (2026-01-01)\n")
         self.assertEqual(self.check()[0], 0)
 
+    def test_template_placeholder_left(self):
+        self.write("status.md", page("Owner: <name of the owner>.\n"))
+        self.assert_finding("ERROR", "status.md: template placeholder <name of the owner> left")
+
+    def test_code_html_autolinks_and_history_are_not_placeholders(self):
+        self.write("status.md", page("`<cmd>`, <details>x</details>, <https://example.com>.\n```\n<x>\n```\n<!-- <y> -->\n"))
+        self.write(f"log/{TODAY[:7]}.md", "# Log\n\n## Entry\n- <old note>\n")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
     def test_conflict_markers(self):
         self.write("status.md", page("<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\n"))
         self.assert_finding("ERROR", "status.md: merge conflict markers left in the page")
