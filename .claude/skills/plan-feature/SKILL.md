@@ -44,7 +44,7 @@ A feature needs a plan when it adds or changes what the product or workflow does
 3. Only on the user's approval in chat, set `Status: approved <today>` on the page and commit. If they ask for changes, go back to step 3 or 4.
 
 ## 8. Build from the plan
-1. **Work split:** this session builds the first part. For each other part, start a writing session in its own worktree, the way the KB conventions page says. Its brief names the plan page and the part, the files it alone may change, and that it opens its PR with merge-branch. Parts merge in the table's order: a part whose "needs merged first" parts aren't in the default branch yet waits for them.
+1. **Work split:** this session builds the first part. For each other part, start a writing session in its own worktree, the way the KB conventions page says. Its brief names the plan page and the part, the files it alone may change (its `Owns:` line), and that it opens its PR with merge-branch. Parts merge in the table's order: a part whose "needs merged first" parts aren't in the default branch yet waits for them.
 2. Build the steps in order. For each step, write its tests as the verify skill says, and tick its box (`[x]`) in the same commit as the step.
 3. If a step turns out to need a design choice the plan doesn't settle, stop building it. Settle the choice with the user (step 3), update the plan, and get the user's approval of the change before you go on.
 
