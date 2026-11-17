@@ -11,6 +11,8 @@ Refuses (exit 2, saying what to fix):
 - `gh pr create` (or its alias `gh pr new`) with no `--body-file`/`-F` (`--web` and `--editor` included),
   or with `--fill`, `--fill-first`, `--fill-verbose` or `-f`;
 - a `--body`/`-b`, or a `--body-file`/`-F` path that is `-`, relative, or can't be read;
+- more than one `--body-file`/`-F`, or short flags written together (`-dF`), since gh could then read
+  another body file than the hook;
 - a body missing one of the sections Summary, Testing, Risk, Review and How to revert (`## ` headings),
   or with one of them empty, or with a template placeholder such as `<one part of the change>` left
   (comments and fenced blocks don't count, as in plan pages);
@@ -90,8 +92,9 @@ def gh_pr_command(command):
 
 
 def body_flags(args):
-    """(body file, inline body flag, fill flag), each None when absent."""
-    body_file = inline = fill = None
+    """(body files, inline body flag, fill flag, a short-flag cluster such as `-dF`): None when absent."""
+    body_files, inline = [], None
+    fill = cluster = None
     it = iter(args)
     for arg in it:
         if arg in FILL:
@@ -101,12 +104,14 @@ def body_flags(args):
         elif arg.startswith("-b"):
             inline = "-b"
         elif arg in ("--body-file", "-F"):
-            body_file = next(it, "")
+            body_files.append(next(it, ""))
         elif arg.startswith("--body-file="):
-            body_file = arg[len("--body-file="):]
+            body_files.append(arg[len("--body-file="):])
         elif arg.startswith("-F"):
-            body_file = arg[2:]
-    return body_file, inline, fill
+            body_files.append(arg[2:])
+        elif arg[:1] == "-" and arg[1:2] != "-" and len(arg) > 2:
+            cluster = arg  # gh reads `-dF x` as `-d -F x`; a value starting with `-` reads as flags too
+    return body_files, inline, fill, cluster
 
 
 def computed_tier(cwd):
@@ -142,13 +147,19 @@ def body_problems(body, cwd):
 
 
 def check(verb, args, cwd):
-    body_file, inline, fill = body_flags(args)
+    body_files, inline, fill, cluster = body_flags(args)
     if inline:
         return [f"`{inline}` passes the body inline; {USE_FILE}"]
     if fill and verb == "create":
         return [f"`{fill}` writes the body from the commits, without the review; {USE_FILE}"]
-    if body_file is None:
+    if cluster:
+        return [f"the hook can't tell which flags `{cluster}` holds; write each short flag apart, "
+                "and a value that starts with `-` as `--flag=value`"]
+    if len(body_files) > 1:
+        return [f"pass one --body-file, not {len(body_files)}; {USE_FILE}"]
+    if not body_files:
         return [f"`gh pr create` has no --body-file; {USE_FILE}"] if verb == "create" else []
+    body_file = body_files[0]
     if not os.path.isabs(body_file):  # `-` (stdin) included
         return [f"the hook can't read the body file `{body_file}`; {USE_FILE}"]
     try:

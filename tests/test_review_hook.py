@@ -108,6 +108,12 @@ class HookCommandTest(HookCase, unittest.TestCase):
         ):
             self.assert_refused(command, ALONE)
 
+    def test_the_hook_reads_the_body_file_gh_reads(self):
+        good = self.body_file(body())
+        self.assert_refused(f"gh pr create -F {good} -dF /tmp/bad.md", "can't tell which flags `-dF`")
+        self.assert_refused(f"gh pr create --title -xy -F {good}", "can't tell which flags `-xy`")
+        self.assert_refused(f"gh pr create --body-file /tmp/bad.md --title -F{good}", "pass one --body-file, not 2")
+
     def test_quoting_doesnt_hide_the_command(self):
         self.assert_refused('"gh" pr create --fill', "--fill")
         self.assert_refused("gh pr cr''eate --fill", "--fill")
