@@ -1,5 +1,6 @@
 """Regression tests for merge-branch's guard hook (merge-branch/scripts/guard_hook.py)."""
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -9,6 +10,7 @@ from test_overlap import RepoCase
 
 HOOK = Path(__file__).resolve().parents[1] / ".claude/skills/merge-branch/scripts/guard_hook.py"
 START = "mcp__ccd_session__start_session"
+BRIEF = Path(__file__).resolve().parents[1] / ".claude/skills/plan-feature/assets/brief.md"
 
 
 class GuardHookCase(RepoCase):
@@ -174,6 +176,13 @@ class BriefTest(GuardHookCase):
         self.assertEqual(self.start(prompt="Owns: src/ (not read-only)", use_worktree=False).returncode, 2)
         self.assertEqual(self.start(prompt="Owns: src/", use_worktree=True).returncode, 0)
         self.assertEqual(self.start(prompt="Owns: src/", use_worktree=False, cwd="/elsewhere").returncode, 0)
+
+    def test_plan_feature_brief_template_passes(self):
+        # A part's brief is the template with its placeholders filled; the hook must let it start.
+        prompt = re.sub(r"<[^<>\n]+>", "x", BRIEF.read_text(encoding="utf-8"))
+        prompt = prompt.replace("Owns: x", "Owns: `src/api/`", 1)
+        self.assertTrue(prompt.startswith("Owns: `src/api/`, and this part's own entry"))
+        self.assertEqual(self.start(prompt=prompt, use_worktree=True, initiation="user_asked").returncode, 0)
 
     def test_offer_cards_and_proposals_pass(self):
         self.assertEqual(self.start(title="Do X", initiation="offer").returncode, 0)
