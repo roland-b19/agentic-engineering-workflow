@@ -29,11 +29,13 @@ Run once per project, when merge-branch finds the project isn't set up. Each ste
 4. **Guard hook.** Merge `.claude/skills/merge-branch/assets/hook-settings.json` into `.claude/settings.json`, next to any hooks already there. It keeps every writing session out of the main folder and in its own worktree, warns on the first edit of a file that other work also changes, and checks that a brief for a new session names the files it owns. A user who works alone in the main folder of their clone can turn the main-folder checks off there with `git config claude.mainFolderWrites true`; only the user runs that.
 5. **Record it.** On the KB conventions page, check that the Checks entry names this command (verify's setup step 8 fills it; fill it here if that hasn't run), and keep "Merge on green: off" unless the user turns it on.
 6. **First PR.** Take the guard hook, the workflow, the check command and the record to the default branch with merge-branch; when this setup is part of a larger change (such as installing the workflow), that change's pull request is the first PR. Its CI run is the first proof that the workflow works, so the steps below wait for it to be green.
-7. **Protect the default branch.** This changes the repo's settings. Replace `main` with the default branch. First read what is there: `gh api 'repos/{owner}/{repo}/branches/main/protection'` (a 404 means no protection) and `gh api 'repos/{owner}/{repo}/rulesets'`. If rules exist, keep them and add `checks` to their required status checks instead of running the commands below. Show the user every setting that would change, including the merge methods turned off, and go on only on their OK.
+7. **Protect the default branch.** This changes the repo's settings. Replace `main` with the default branch. Show the user every setting that would change, including the merge methods turned off, and go on only on their OK. First the merge settings, which merge-branch's cleanup relies on (`delete_branch_on_merge`):
 
    ```bash
    gh api -X PATCH 'repos/{owner}/{repo}' -F allow_merge_commit=true -F allow_squash_merge=false -F allow_rebase_merge=false -F delete_branch_on_merge=true
    ```
+
+   Then read the protection there: `gh api 'repos/{owner}/{repo}/branches/main/protection'` (a 404 means none) and `gh api 'repos/{owner}/{repo}/rulesets'`. If rules exist, keep them and add `checks` to their required status checks instead of running the command below.
 
    ```bash
    gh api -X PUT 'repos/{owner}/{repo}/branches/main/protection' --input - <<'EOF'
@@ -48,5 +50,5 @@ Run once per project, when merge-branch finds the project isn't set up. Each ste
    EOF
    ```
 
-   This requires a PR with 0 approvals (a solo user can't approve their own), a green `checks` run on a branch that is up to date with `main`, and holds for admins too, so Claude's token can't push `main`. A private repo on GitHub Free gets a 403 here, because protection there needs Pro or Team: tell the user, skip this step, and the golden rules alone hold.
-8. **Verify.** `gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '[.required_status_checks.contexts, .enforce_admins.enabled]'` prints `[["checks"],true]`.
+   This requires a PR with 0 approvals (a solo user can't approve their own), a green `checks` run on a branch that is up to date with `main`, and holds for admins too, so Claude's token can't push `main`. A private repo on GitHub Free gets a 403 here, because protection there needs Pro or Team: tell the user, skip the protection, and the golden rules alone hold.
+8. **Verify.** With the protection above, `gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '[.required_status_checks.contexts, .enforce_admins.enabled]'` prints `[["checks"],true]`. With rules kept from before, `gh api 'repos/{owner}/{repo}/rules/branches/main'` lists a required status check named `checks`.

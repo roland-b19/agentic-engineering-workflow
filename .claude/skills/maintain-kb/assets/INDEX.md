@@ -1,9 +1,9 @@
 # <Project name> — knowledge base
 
-<2–3 sentences: what this project is, for whom, and its goal.>
+<Two or three sentences: what this project is, for whom, and its goal.>
 
 ## Current state
-<2–4 lines: current phase and what's being worked on. Details: [status](status.md).>
+<Two to four lines: current phase and what's being worked on. Details: [status](status.md).>
 
 ## Pages
 - [domain](domain.md) — <one-line summary of the product and its domain>

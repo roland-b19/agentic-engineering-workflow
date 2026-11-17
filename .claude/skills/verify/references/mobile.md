@@ -15,7 +15,7 @@ Pick the end-to-end tool by how the app is built.
   - find a simulator: `xcrun simctl list devices available`
   - unit tests: `xcodebuild test -quiet -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' -only-testing:<UnitTestTarget>`
   - one flow: the same with `-only-testing:<UITestTarget>/<FlowTests>`
-  Building for the simulator is slow. If the unit tests take over a minute, make the one check command a faster check that needs no simulator (for example the Swift package's `swift test`), and run the `xcodebuild` unit tests at a feature's end, with its flows.
+  Building for the simulator is slow. If the unit tests take over a minute, make the one check command a faster check that needs no simulator (for example the Swift package's `swift test`), and run the `xcodebuild` unit tests at a feature's end, with its flows; name that command in the Checks entry, next to the end-to-end spec.
 - **Stable tests:** find elements by accessibility identifier (set `accessibilityIdentifier` in the app), wait with `waitForExistence(timeout:)`, never `sleep`, and reset app state with launch arguments in `setUp`.
 - **Screenshot tests (opt-in):** snapshot testing needs a package such as swift-snapshot-testing. Record baselines on one simulator model and OS version, and name both in the test.
 

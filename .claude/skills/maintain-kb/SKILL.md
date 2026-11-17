@@ -54,7 +54,7 @@ Every page except INDEX, `log/` and `archive/` starts with frontmatter (`summary
    - a feature's plan and its progress → `plans/<feature>.md`, through the plan-feature skill
    - a topic with no page it fits, or one that would push its page past 250 lines → a new page from `.claude/skills/maintain-kb/assets/page.md`, plus an INDEX entry
 3. **Apply** with targeted edits. Set `last_verified` to today on each page you changed or checked against the code.
-4. **Log.** Add to this session's entry in `log/YYYY-MM.md`. On the session's first Update, create the entry, and for a new month create the file from `.claude/skills/maintain-kb/assets/log-month.md`. An entry has the date, a title, 3–6 bullets of what was done or decided (link the `D-NNN` entries) and what's next. Each bullet is one line of at most 200 characters: the details live in the decision, the KB page or the PR, so the log only points at them.
+4. **Log.** Add to this session's entry in `log/YYYY-MM.md`. On the session's first Update, create the entry at the bottom of the file, and for a new month create the file from `.claude/skills/maintain-kb/assets/log-month.md`. An entry has the date, a title, 3–6 bullets of what was done or decided (link the `D-NNN` entries) and what's next. Each bullet is one line of at most 200 characters: the details live in the decision, the KB page or the PR, so the log only points at them.
 5. **Index.** Update INDEX.md: the current-state lines, plus the page map if pages were added, renamed or split.
 6. **Check.** Run the check script:
    `python3 .claude/skills/maintain-kb/scripts/kb_check.py docs/kb`
