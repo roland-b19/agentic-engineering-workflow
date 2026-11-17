@@ -43,19 +43,31 @@ def owned_overlap(a, b):
     return a == b or a.startswith(b + "/") or b.startswith(a + "/")
 
 
-def check_split(body):
-    """Errors in a work split table."""
+def split_rows(body):
+    """The work split's parts, in table order, as (part, steps, owned paths, needed parts).
+
+    A row with fewer than 4 columns gives None for its needed parts."""
     rows = [[c.strip() for c in line.strip().strip("|").split("|")]
             for line in body.splitlines() if line.strip().startswith("|")]
     rows = [r for r in rows[1:] if not set("".join(r)) <= set("-: ")]  # drop the header and separator
+    parts = []
+    for row in rows:
+        owns = re.findall(r"`([^`]+)`", row[2]) if len(row) > 2 else []
+        needs = None if len(row) < 4 else [d.strip() for d in row[3].split(",") if d.strip().lower() not in NO_DEPS]
+        parts.append((row[0], row[1] if len(row) > 1 else "", owns, needs))
+    return parts
+
+
+def check_split(body):
+    """Errors in a work split table."""
+    rows = split_rows(body)
     if len(rows) < 2:
         return ["work split has fewer than two parts; remove the section or add parts"]
     errors, parts, claimed = [], set(), []  # claimed: (part, path) for the rows above
-    for row in rows:
-        if len(row) < 4:
-            errors.append(f"work split row '{row[0]}' needs 4 columns: part, steps, owns, needs merged first")
+    for part, _, owns, needs in rows:
+        if needs is None:
+            errors.append(f"work split row '{part}' needs 4 columns: part, steps, owns, needs merged first")
             continue
-        part, owns, needs = row[0], re.findall(r"`([^`]+)`", row[2]), row[3]
         if part in parts:
             errors.append(f"work split part {part} is listed twice")
         if not owns:
@@ -63,9 +75,8 @@ def check_split(body):
         for path in owns:
             errors += [f"work split parts {other} and {part} both own `{o}` / `{path}`"
                        for other, o in claimed if owned_overlap(path, o)]
-        for dep in (d.strip() for d in needs.split(",")):
-            if dep.lower() not in NO_DEPS and dep not in parts:
-                errors.append(f"work split part {part} needs {dep}, which is not listed above it")
+        errors += [f"work split part {part} needs {dep}, which is not listed above it"
+                   for dep in needs if dep not in parts]
         parts.add(part)
         claimed += [(part, path) for path in owns]
     return errors
