@@ -36,12 +36,14 @@ docs/kb/
   archive/          created when first needed
 ```
 
-Every page except INDEX, `log/` and `archive/` starts with frontmatter (`summary`, optional `covers`, `last_verified`), as in `.claude/skills/maintain-kb/assets/page.md`. Templates are in `.claude/skills/maintain-kb/assets/`; a page with no template of its own starts from `.claude/skills/maintain-kb/assets/page.md`. Give pages clear names (`payments-flow.md`, not `notes2.md`).
+Every page except INDEX, `log/` and `archive/` starts with frontmatter (`summary`, optional `covers`, `last_verified`), as in `.claude/skills/maintain-kb/assets/page.md`. Templates are in `.claude/skills/maintain-kb/assets/`; a page with no template of its own starts from `.claude/skills/maintain-kb/assets/page.md`. Give pages clear names (`payments-flow.md`, not `notes2.md`), write headings and summaries with the words someone would search for, and give each topic its own `##` section.
+
+**Search.** `python3 .claude/skills/maintain-kb/scripts/kb_search.py <words>` finds the KB sections for a question when INDEX names no page. It reads the pages live, so there is nothing to rebuild. It ranks a section's `##` heading highest, then the page's title, summary and file name, then the text. Add `--history` to search `log/` and `archive/`.
 
 ## Update
 
 1. **Collect.** From this conversation, list everything durable that happened: decisions and the alternatives rejected, product and domain facts the user explained (features, specs, business rules, terms, config values and their reasons), changes to how the system works, new conventions or gotchas, user preferences, finished work and open threads. In a git repo, also run `git status --short` and `git diff --stat` to catch changes the conversation doesn't mention. Drop anything transient, such as chat, or debugging dead ends that don't teach a gotcha.
-2. **Route** each item to its one home:
+2. **Route** each item to its one home. Search for the item first (see Search) and update the page that already holds it, so no fact gets a second home:
    - product, spec, domain rule, term, or a config value and its reason → `domain.md`
    - decision → a new `D-NNN` entry in `decisions.md` (if it replaces an older decision, apply rule 4)
    - how the system works → the relevant section of `architecture.md` or a topic page

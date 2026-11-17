@@ -1,6 +1,6 @@
 ---
 summary: Roadmap of workflow stages and their status, next steps, and open questions.
-last_verified: 2026-11-16
+last_verified: 2026-11-17
 ---
 
 # Status
@@ -8,16 +8,16 @@ last_verified: 2026-11-16
 ## Workflow stages
 | Stage | Status |
 |---|---|
-| Memory and context (knowledge base) | done: maintain-kb and the KB reminder hook (D-005 to D-011) |
+| Memory and context (knowledge base) | done: maintain-kb, the KB reminder hook (D-005 to D-011) and live KB search (D-042) |
 | Capturing repeatable work as skills and subagents | done: make-skill (D-008, D-023) |
 | Clean project and hand-off readiness | done (D-017); dead-code tools wait for the code review stage |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | done: the principle (D-004) is enough; the user wants no further research |
 | Requirements and spec | per project, nothing in the workflow (D-044) |
-| Planning | started: features are planned in a new session that builds them (D-022); how planning is done is not designed |
+| Planning | started: features are planned in a new session that builds them (D-022); how planning is done is being designed in its own session, to become a skill |
 | Implementation | nothing to add: it follows a complete plan (D-044) |
 | Testing and verification | done for now (D-033 to D-036); the per-stack setup pages are not yet tried on a real project |
-| Code review | not started |
+| Code review | started: being designed in its own session with the user's ideas |
 | CI and PRs | done (D-026 to D-030); `main` here is protected |
 | Deploy | per project: each project makes its own skill with make-skill (D-044) |
 | Parallel agents and sessions | started: writers in git worktrees, each reaching main through a PR (D-026 to D-028); splitting work across agents and orchestration not designed |
@@ -26,7 +26,8 @@ More stages may be added as the research goes on.
 
 ## Next steps
 - The user brings research for the next stage. Each stage starts in a new session (golden rule 6) and takes the research in with change-decision (D-040).
-- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)?
+- Once several stages exist, test the workflow on a throwaway project, including a verify setup for a web app (Playwright) and a mobile app, and a language server: does Claude use the LSP tool only for exact locations, and how many tokens does it save (D-041)? Does Claude reach for kb_search when INDEX names no page, and do its top 5 hold the answer (D-042)?
+- `decisions.md` is at 205 of its 250 lines; split it by area before it passes the cap (maintain-kb rule 6).
 
 ## Open questions
 - How to package everything as the setup skill (D-002). To be decided near the end of the project. The user will use the workflow in other projects only once it's finished. Until then, everything lives in this repo as project-level files. Known requirements:

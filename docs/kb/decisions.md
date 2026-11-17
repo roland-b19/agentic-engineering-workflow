@@ -1,6 +1,6 @@
 ---
 summary: Active project decisions with their reasons and rejected alternatives.
-last_verified: 2026-11-16
+last_verified: 2026-11-17
 ---
 
 # Decisions
@@ -31,7 +31,7 @@ Newest at the bottom. Superseded and obsolete decisions move to `archive/decisio
 ## D-005: The knowledge base is an in-repo markdown wiki in `docs/kb/` (2026-11-16)
 - **Why:** it is readable, git-tracked and reviewable, needs no infrastructure, and is the cheapest option per session (only INDEX is always loaded). It also matches how Claude Code already finds things, with grep and file reads. This is the LLM Wiki pattern (Karpathy).
 - **Rejected:** built-in auto memory alone (stored outside the repo, not reviewable, index capped at ~200 lines, no structure). Vector or auto-capture memory such as claude-mem (background token cost, opaque storage, outdated facts resurface, extra infrastructure).
-- **Revisit:** add a search index on top of the same files if the KB outgrows INDEX plus grep (hundreds of pages).
+- **Revisit:** done: a live search over the same files, for KBs that outgrow INDEX plus grep (D-042).
 - **Status:** active
 
 ## D-006: Adopt the KB anti-drift and scaling rules (2026-11-16)
@@ -187,6 +187,11 @@ Newest at the bottom. Superseded and obsolete decisions move to `archive/decisio
 ## D-041: Code is found by live search, plus a language server per language for exact locations; no stored code index (2026-11-16)
 - **Why:** both read the code as it is at the moment of the question, so they are never out of date and need no refresh command the user could forget. Plain search (Grep, Glob, file reads), guided by the KB architecture page, answers "where is X handled". Where a project has a language server plugin, Claude Code's read-only LSP tool gives exact answers (a definition, every caller, the line to edit) in a few hundred tokens instead of several file reads (D-004). It is used only when an exact location is needed, so it costs nothing otherwise. Its automatic error reports stay on: they come only after an edit to a file the server handles, list only new issues, and catch type errors before the tests run. The setup skill installs the official plugin and its language server binary for each language a target project uses. This repo has none: about a thousand lines of Python, the rest Markdown.
 - **Rejected:** a stored code index such as CodeGraph or vector search (a second copy of the code that drifts after a branch switch, a pull or edits made while it isn't running; the user declined CodeGraph). Turning the error reports off through our own copies of the plugins (hand-synced copies, and the instant error check is lost). No rule on when to use the LSP tool (agents would differ, golden rule 1). A language server in this repo now (too little code to pay for it). The rule in `CLAUDE.md` (D-012).
+- **Status:** active
+
+## D-042: The KB is searched by a live ranking script; no stored search index (2026-11-17)
+- **Why:** the user's future projects are huge, and at hundreds of pages INDEX plus grep breaks down: grep returns dozens of unranked hits, and the index grows levels to read (D-005's Revisit). maintain-kb's `kb_search.py` reads every page when it runs and ranks its `##` sections with BM25, printing the top 5 with their best matching lines, about 10 lines (D-004). It is never out of date and needs no refresh, the user's hard constraint (as for code in D-041). Measured with the standard library only: about 0.5 s for 300 pages and under 2 s for 1,000 pages of 200 lines. One way to find a KB fact: INDEX first, then the search when INDEX names no page. The rule is a line in the KB section of `CLAUDE.md`, so every session follows it. Grep only lists every occurrence of an exact string. INDEX keeps its cap and section index pages (maintain-kb rule 6).
+- **Rejected:** a SQLite FTS5 index rebuilt automatically when a page changes (still a stored copy with more code, FTS5 is missing from some Python builds, and its speed pays only at many thousands of pages). Section indexes plus grep, with no tool (unranked hits, and several index levels per lookup). Vector or embedding search (D-005: infrastructure, plus a model to install or pay for). The rule on the conventions page only (that page isn't loaded every session, so grep would stay the habit).
 - **Status:** active
 
 ## D-043: Long unattended runs use auto mode and the user's word, with no special mechanism (2026-11-17)
