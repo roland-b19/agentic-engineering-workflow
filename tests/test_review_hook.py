@@ -95,6 +95,7 @@ class HookCommandTest(HookCase, unittest.TestCase):
         self.assert_refused('git commit -m "use <<EOF"\ngh pr create --fill', "--fill")
         self.assert_refused("echo hi # don't use <<EOF\ngh pr create --fill", "--fill")
         self.assert_refused("cat <<A <<-B\nx\nA\n\tB\ngh pr create --fill", "--fill")
+        self.assert_refused("echo $((x<<y))\ngh pr create --fill", "--fill")
         self.assert_passes("git commit -F - <<\\EOF\nit's gh pr create --fill\n  EOF\nEOF\ngit push")
 
     def test_flags_before_the_verb_are_read(self):

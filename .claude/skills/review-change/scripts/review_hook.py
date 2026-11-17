@@ -17,7 +17,7 @@ Refuses (exit 2, saying what to fix):
   the folder the command runs in (the session's, or the last `cd <path>` before it).
 When risk_tier.py can't compute a tier, the tier comparison is skipped. Only the `gh pr` path imports
 more than the standard minimum, because the hook runs on every Bash call. A command it can't split while
-it holds `gh pr create` or `gh pr edit` is refused with the same advice. On any other error of its
+it names `gh pr` and the word create, new or edit is refused with the same advice. On any other error of its
 own, the hook stays out of the way (exit 0).
 """
 import functools
@@ -43,8 +43,8 @@ USE_FILE = ("write the body with review-change from merge-branch's assets/pr-bod
 
 def shell_text(command):
     """The command as the shell reads its commands: continued lines joined, comments and heredoc text
-    dropped (they are data). It tracks quotes, so a `<<` inside quotes, or a here-string `<<<`, starts no
-    heredoc, and a heredoc ends only on a line that is exactly its word (`<<-`: after leading tabs)."""
+    dropped (they are data). It tracks quotes, so a `<<` inside quotes, in `$((...))` or `((...))`, or a
+    here-string `<<<`, starts no heredoc, and a heredoc ends only on a line that is exactly its word (`<<-`: after leading tabs)."""
     out, i, quote, heredocs = [], 0, None, []
     while i < len(command):
         c = command[i]
@@ -67,6 +67,12 @@ def shell_text(command):
         elif c == "#" and (i == 0 or command[i - 1] in " \t\n;&|()"):
             end = command.find("\n", i)
             i = len(command) if end < 0 else end
+            continue
+        elif command.startswith("((", i) or command.startswith("$((", i):  # arithmetic: `<<` is a shift
+            end = command.find("))", i)
+            end = len(command) if end < 0 else end + 2
+            out.append(command[i:end])
+            i = end
             continue
         elif command.startswith("<<<", i):
             out.append("<<<")
