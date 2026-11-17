@@ -9,7 +9,7 @@ The goal is a codebase where every agent finds one way to do each thing and noth
 
 ## 1. Pick the mode and scope
 - **Milestone audit** (a feature or roadmap stage is finished, or the user asks): audit what changed since the last audit. Find the last `Audit clean at <commit>` line in `docs/kb/log/` and run `git diff --stat <commit>..HEAD`. If there's no such line, audit the whole repo.
-- **Initial cleanup** (the workflow is being set up in an existing codebase): audit the whole repo. The cleanup comes first, and the knowledge base is built from the clean result.
+- **Initial cleanup** (the workflow is being set up in an existing codebase): audit the whole repo, except `.claude/skills/` and `.claude/agents/`, which the install just copied from the workflow's repo. The cleanup comes first, and the knowledge base is built from the clean result.
 
 ## 2. Find the problems
 For more than 5 files, give the scan to Explore subagents (one per area), so file dumps stay out of this context. Ask each for findings with file paths and evidence, not file contents. Look for:
