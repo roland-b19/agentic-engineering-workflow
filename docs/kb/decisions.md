@@ -189,12 +189,12 @@ Newest at the bottom. Superseded and obsolete decisions move to `archive/decisio
 - **Rejected:** a stored code index such as CodeGraph or vector search (a second copy of the code that drifts after a branch switch, a pull or edits made while it isn't running; the user declined CodeGraph). Turning the error reports off through our own copies of the plugins (hand-synced copies, and the instant error check is lost). No rule on when to use the LSP tool (agents would differ, golden rule 1). A language server in this repo now (too little code to pay for it). The rule in `CLAUDE.md` (D-012).
 - **Status:** active
 
-## D-042: Long unattended runs use auto mode and the user's word, with no special mechanism (2026-11-17)
+## D-043: Long unattended runs use auto mode and the user's word, with no special mechanism (2026-11-17)
 - **Why:** the user runs Claude Code in auto mode and says when they will be away or asleep. From that message until they are back, Claude doesn't wait, ask questions or ask permission: at each choice it takes the option it would recommend, keeps going, and lists the choices it made in the PR body and the KB log so the user can check them on return. The user's away message can also allow what normally needs their word, such as merging. The safety limits still hold: Claude never pushes the default branch or force-pushes, and anything the session's rules forbid stays forbidden.
 - **Rejected:** a dedicated mechanism such as hooks that answer prompts or keep Claude working (the user sees no need; auto mode plus the message is enough). Bypass-permissions mode (it removes the safety checks auto mode keeps).
 - **Status:** active
 
-## D-043: Requirements, spec and deploy are per project; implementation needs no stage of its own (2026-11-17)
+## D-044: Requirements, spec and deploy are per project; implementation needs no stage of its own (2026-11-17)
 - **Why:** how a project gathers requirements, writes its spec and deploys depends on the product and its hosting, so a generic version would be a guess. Each project builds its own skill with make-skill when it needs one. Implementation starts only once planning has produced a complete, good-quality plan, and the existing pieces already cover it: the golden rules, verify, the reviews and the PR.
 - **Rejected:** a generic deploy skill or requirements template in the workflow (every project differs). An implementation stage with its own rules (nothing to add beyond planning).
 - **Status:** active
