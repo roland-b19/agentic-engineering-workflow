@@ -50,4 +50,4 @@ When a plan has a work split (D-046), the planning session must start one sessio
 - The branch name the desktop app makes from `branch_name` is not documented; tracking depends on it holding the slug — settled by step 1.
 
 ## Approval
-Status: draft
+Status: approved 2026-11-17
