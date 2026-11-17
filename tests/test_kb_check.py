@@ -155,10 +155,11 @@ class CheckTest(unittest.TestCase):
 
     def test_template_placeholder_left(self):
         self.write("status.md", page("Owner: <name of the owner>.\n"))
-        self.assert_finding("ERROR", "status.md: template placeholder <name of the owner> left")
+        self.assert_finding("ERROR", "status.md: template placeholder <name of the owner> left (fill it in, or put literal text in backticks)")
 
     def test_code_html_autolinks_and_history_are_not_placeholders(self):
-        self.write("status.md", page("`<cmd>`, <https://example.com>, <!-- <y> -->\n"
+        self.write("status.md", page("`<cmd>`, <https://example.com>, <me@example.com>, <!-- <y> -->\n"
+                                       "<a href=/docs>docs</a> <img src=x.png>\n"
                                        '<details open>\n<summary>Notes</summary>\n<img src="x.png" alt="x"><br/>\n</details>\n'
                                        "```\n<x>\n```\n"))
         self.write(f"log/{TODAY[:7]}.md", "# Log\n\n## Entry\n- <old note>\n")

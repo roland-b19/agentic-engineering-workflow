@@ -31,12 +31,12 @@ INLINE_CODE = re.compile(r"`[^`\n]*`")
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 DECISION = re.compile(r"^## D-(\d+):", re.M)
 CONFLICT = re.compile(r"^(<<<<<<<|>>>>>>>) ", re.M)  # "=======" alone is also a markdown heading underline
-# A template placeholder such as <Title>. An autolink such as <https://…> is not one, and an HTML tag
-# GitHub renders, such as <details> or <img src="x">, is not one either.
+# A template placeholder such as <Title>. An autolink such as <https://…> or <me@example.com> is not one,
+# and an HTML tag GitHub renders, such as <details> or <img src=x>, is not one either.
 HTML_TAG = (r"(?i:details|summary|br|hr|sub|sup|kbd|b|i|em|strong|code|pre|p|div|span|img|a|ins|del|"
             r"table|thead|tbody|tr|td|th|ul|ol|li|blockquote|h[1-6]|picture|source)"
-            r"(?:\s+(?:open|[a-zA-Z-]+=(?:\"[^\"\n]*\"|'[^'\n]*')))*\s*/?>")
-PLACEHOLDER = re.compile(rf"<(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?!{HTML_TAG})[a-zA-Z][^<>\n]*>")
+            r"(?:\s+(?:open|[a-zA-Z-]+=(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s\"'<>=`]+)))*\s*/?>")
+PLACEHOLDER = re.compile(rf"<(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?![^<>\s@]+@[^<>\s]+>)(?!{HTML_TAG})[a-zA-Z][^<>\n]*>")
 
 
 def placeholders(prose):
@@ -141,7 +141,7 @@ def main():
         links[p] = targets
 
         if rel.split("/")[0] not in EXEMPT + (PLANS,):  # plan pages get this from the plan checks
-            errors += [f"ERROR {rel}: template placeholder {m} left" for m in placeholders(prose)]
+            errors += [f"ERROR {rel}: template placeholder {m} left (fill it in, or put literal text in backticks)" for m in placeholders(prose)]
 
         if p == index:
             if lines > INDEX_MAX:
