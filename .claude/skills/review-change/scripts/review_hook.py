@@ -54,7 +54,7 @@ def ansi_c_char(match):
         if s[0] in "xuU":
             return chr(int(s[1:], 16))
         if s[0] in "01234567":
-            return chr(int(s, 8))
+            return chr(int(s, 8) & 0xFF)  # bash keeps one byte
     except ValueError:  # past the last code point
         return "\\" + s
     if s[0] == "c":
@@ -64,8 +64,9 @@ def ansi_c_char(match):
 
 def shell_text(command):
     """The command as the shell reads its commands: continued lines joined, comments and heredoc text
-    dropped (they are data), and each `$'...'` decoded into a quoted word. It tracks quotes, so a `<<` inside quotes, in `$((...))` or `((...))`, or a
-    here-string `<<<`, starts no heredoc, and a heredoc ends only on a line that is exactly its word (`<<-`: after leading tabs)."""
+    dropped (they are data), and each `$'...'` decoded into a quoted word. It tracks quotes, so a `<<`
+    inside quotes, in `$((...))` or `((...))`, or a here-string `<<<`, starts no heredoc, and a heredoc
+    ends only on a line that is exactly its word (`<<-`: after leading tabs)."""
     out, i, quote, heredocs = [], 0, None, []
     while i < len(command):
         c = command[i]
@@ -84,7 +85,7 @@ def shell_text(command):
             i += 2
             continue
         elif c == "$" and (match := ANSI_C.match(command, i)):  # shlex has no `$'...'`; unclosed, it fails to split below
-            text = ANSI_C_ESCAPE.sub(ansi_c_char, match.group(1))
+            text = ANSI_C_ESCAPE.sub(ansi_c_char, match.group(1)).split("\0")[0]  # bash ends it at a NUL
             out.append(shlex.quote(text))
             i = match.end()
             continue

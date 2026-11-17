@@ -110,6 +110,8 @@ class HookCommandTest(HookCase, unittest.TestCase):
         self.assert_refused("echo $'it\\'s'; gh pr create --fill", "--fill")
         self.assert_refused("gh pr $'create' --fill", "--fill")
         self.assert_refused("gh pr create --body $'## Summary\\nx'", "no `## Testing` section")
+        for nul in ("\\0", "\\x00", "\\u0000", "\\c@"):  # bash ends the string at a NUL
+            self.assert_refused(f"gh pr create --body $'## Summary\\nx{nul}\\n## Testing\\nx'", "no `## Testing` section")
 
 
 class ReviewHookTest(HookCase, TierRepoCase):
