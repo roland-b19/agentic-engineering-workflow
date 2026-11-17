@@ -27,8 +27,8 @@ Run once per project, when merge-branch finds the project isn't set up. Each ste
      # CI runs only the fast checks; end-to-end tests run locally at a feature's end (the verify skill).
    ```
 4. **Guard hook.** Merge `.claude/skills/merge-branch/assets/hook-settings.json` into `.claude/settings.json`, next to any hooks already there. It keeps every writing session out of the main folder and in its own worktree, warns on the first edit of a file that other work also changes, and checks that a brief for a new session names the files it owns. A user who works alone in the main folder of their clone can turn the main-folder checks off there with `git config claude.mainFolderWrites true`; only the user runs that.
-5. **Record it.** On the KB conventions page, fill in the fast checks command on the Checks entry, and keep "Merge on green: off" unless the user turns it on.
-6. **First PR.** Take the guard hook, the workflow, the check command and the record to the default branch with merge-branch. Its CI run is the first proof that the workflow works.
+5. **Record it.** On the KB conventions page, check that the Checks entry names this command (verify's setup step 8 fills it; fill it here if that hasn't run), and keep "Merge on green: off" unless the user turns it on.
+6. **First PR.** Take the guard hook, the workflow, the check command and the record to the default branch with merge-branch; when this setup is part of a larger change (such as installing the workflow), that change's pull request is the first PR. Its CI run is the first proof that the workflow works, so the steps below wait for it to be green.
 7. **Protect the default branch.** This changes the repo's settings. Replace `main` with the default branch. First read what is there: `gh api 'repos/{owner}/{repo}/branches/main/protection'` (a 404 means no protection) and `gh api 'repos/{owner}/{repo}/rulesets'`. If rules exist, keep them and add `checks` to their required status checks instead of running the commands below. Show the user every setting that would change, including the merge methods turned off, and go on only on their OK.
 
    ```bash

@@ -14,7 +14,7 @@ last_verified: 2026-11-17
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | done: the principle (D-004) is enough; the user wants no further research |
 | Requirements and spec | per project, nothing in the workflow (D-050) |
-| Planning | done: the plan-feature skill, one plan page per feature, a fresh-context review and the user's approval (D-022, D-043 to D-047); not yet tried on a real feature |
+| Planning | done: the plan-feature skill, one plan page per feature, a fresh-context review for complex plans and the user's approval (D-022, D-043, D-044, D-046, D-047, D-074); not yet tried on a real feature |
 | Implementation | nothing to add: it follows a complete plan (D-050) |
 | Testing and verification | done for now (D-034 to D-036, D-073); the per-stack setup pages are not yet tried on a real project |
 | Code review | done: the review-change skill, local reviews by risk tier with a proof and confidence table in each PR, at most 3 rounds, a hook on the PR body, and a learning loop in the KB log (D-051 to D-059); [plan](archive/plans/code-review.md); not yet tried on another project |

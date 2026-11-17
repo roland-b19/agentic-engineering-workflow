@@ -1,6 +1,6 @@
 # Set up testing in a project
 
-1. **Find what exists.** Look for test folders, test configs, linter and type-checker configs, and test scripts in the package manifest. If the project already has a runner, keep it (golden rule 1). If it has two, ask the user which one wins. Run the existing tests and linters: if any fail, show the user, then fix them, or leave them out of the check command and track them on the KB status page.
+1. **Find what exists.** In a new project with no code yet, ask the user the stack, the kind of project (web, mobile, API, CLI or library) and its targets (browsers or devices): the tools here and the CI setup depend on them. Otherwise, look for test folders, test configs, linter and type-checker configs, and test scripts in the package manifest. If the project already has a runner, keep it (golden rule 1). If it has two, ask the user which one wins. Run the existing tests and linters: if any fail, show the user, then fix them, or leave them out of the check command and track them on the KB status page.
 2. **Pick the tools per part of the project.** Read the reference for each kind of project it has, and only those:
    - web UI: `.claude/skills/verify/references/web.md`
    - mobile app: `.claude/skills/verify/references/mobile.md`

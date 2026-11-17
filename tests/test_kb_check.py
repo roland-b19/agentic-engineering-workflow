@@ -158,9 +158,12 @@ class CheckTest(unittest.TestCase):
         self.assert_finding("ERROR", "status.md: template placeholder <name of the owner> left")
 
     def test_code_html_autolinks_and_history_are_not_placeholders(self):
-        self.write("status.md", page("`<cmd>`, <details>x</details>, <https://example.com>.\n```\n<x>\n```\n<!-- <y> -->\n"))
+        self.write("status.md", page("`<cmd>`, <https://example.com>, <!-- <y> -->\n"
+                                       '<details open>\n<summary>Notes</summary>\n<img src="x.png" alt="x"><br/>\n</details>\n'
+                                       "```\n<x>\n```\n"))
         self.write(f"log/{TODAY[:7]}.md", "# Log\n\n## Entry\n- <old note>\n")
-        self.assertEqual(self.check()[0], 0, self.check()[1])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
 
     def test_conflict_markers(self):
         self.write("status.md", page("<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\n"))

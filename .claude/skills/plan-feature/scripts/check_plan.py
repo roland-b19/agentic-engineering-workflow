@@ -19,7 +19,7 @@ from pathlib import Path
 # The page format is maintain-kb's, so a plan's prose is read the way kb_check reads every page.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "maintain-kb/scripts"))
 sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folders
-from kb_check import COMMENT, FENCE, INLINE_CODE, PLACEHOLDER  # noqa: E402
+from kb_check import COMMENT, FENCE, INLINE_CODE, placeholders  # noqa: E402
 
 REQUIRED = ("Goal", "Scope", "Done criteria", "Decisions", "Steps", "Cleanup and docs", "Approval")
 SECTION = re.compile(r"^## (.+?)\s*$", re.M)
@@ -94,7 +94,7 @@ def check(text):
     prose = INLINE_CODE.sub("", uncommented)
     for m in sorted(set(MARKER.findall(prose))):
         errors.append(f"unfinished marker '{m}' left")
-    for m in sorted(set(PLACEHOLDER.findall(prose))):
+    for m in placeholders(prose):
         errors.append(f"template placeholder {m} left")
     if "Done criteria" in found and not CHECKBOX.search(found["Done criteria"]):
         errors.append("done criteria are not '- [ ]' checkboxes")

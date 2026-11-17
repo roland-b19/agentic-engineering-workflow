@@ -26,8 +26,6 @@ Write them before running anything, in the project's existing test style (golden
 | A feature is finished (before the PR that finishes it) | The fast checks, plus the end-to-end specs (and screenshot tests, if the project has them) for the flows this feature added or changed, on every browser engine or device the project targets. Never the whole project's end-to-end suite. |
 | A change outside a feature (a bug fix, a tweak) added or changed an end-to-end spec | That one spec, once, before its commit, so it is known to pass. |
 
-End-to-end tests are slow, so they run only for the feature they belong to: the project's other flows are covered by their own features' runs and by the fast checks.
-
 Rules for every run:
 - Use the quietest reporter that still names each failure (for example `--reporter=line`, `-q`). Read the full output only for a failure, so passing runs cost almost no tokens.
 - Never delete, skip or loosen a failing test, or update a screenshot baseline, to get a green run. If the test is wrong, say why and ask the user first. The test may be the only thing that knows the intended behaviour.

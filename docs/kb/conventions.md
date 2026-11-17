@@ -21,7 +21,7 @@ last_verified: 2026-11-17
 ## One way to do each job
 Golden rule 1 applies to this repo too. Follow these, and change one only through the user (D-017).
 - **New feature:** planned and designed in a new session, which then builds it (golden rule 6, D-022). In this repo, each new workflow stage is a new feature.
-- **Planning a feature:** the plan-feature skill (D-043 to D-047).
+- **Planning a feature:** the plan-feature skill (D-043, D-044, D-046, D-047, D-074).
 - **Changing a decision or pattern:** the user's OK first (golden rule 5), then maintain-kb Update supersedes the old decision and the same change migrates every usage (golden rule 1) (D-075).
 - **New skill or subagent:** make-skill, into `.claude/skills/<name>/` or `.claude/agents/<name>.md` (D-015, D-023).
 - **KB changes:** follow the maintain-kb rules: Update right after each change that alters a fact (golden rule 5), Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.

@@ -25,7 +25,8 @@ FENCE = re.compile(r"```.*?```", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 # COMMENT, DECISION and is_decision_file are also used by merge-branch/scripts/renumber_decisions.py;
 # COMMENT, EXEMPT and frontmatter by kb_search.py;
-# COMMENT, FENCE, INLINE_CODE and PLACEHOLDER by plan-feature/scripts/check_plan.py;
+# COMMENT, FENCE, INLINE_CODE and placeholders by plan-feature/scripts/check_plan.py
+# and review-change/scripts/review_hook.py;
 # COMMENT and is_decision_file by the workflow repo's installer (setup/setup.py there).
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 DECISION = re.compile(r"^## D-(\d+):", re.M)
@@ -35,7 +36,14 @@ CONFLICT = re.compile(r"^(<<<<<<<|>>>>>>>) ", re.M)  # "=======" alone is also a
 HTML_TAG = (r"(?i:details|summary|br|hr|sub|sup|kbd|b|i|em|strong|code|pre|p|div|span|img|a|ins|del|"
             r"table|thead|tbody|tr|td|th|ul|ol|li|blockquote|h[1-6]|picture|source)"
             r"(?:\s+(?:open|[a-zA-Z-]+=(?:\"[^\"\n]*\"|'[^'\n]*')))*\s*/?>")
-PLACEHOLDER = re.compile(rf"<(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?!{HTML_TAG})[a-zA-Z][^<>\n]*>")  # not an autolink such as <https://…>
+PLACEHOLDER = re.compile(rf"<(?![a-zA-Z][a-zA-Z0-9+.-]*:)(?!{HTML_TAG})[a-zA-Z][^<>\n]*>")
+
+
+def placeholders(prose):
+    """The template placeholders left in prose that has its comments, fences and inline code removed."""
+    return sorted(set(PLACEHOLDER.findall(prose)))
+
+
 EXEMPT = ("log", "archive")  # history folders: no frontmatter, need not be indexed
 PLANS = "plans"  # feature plan pages, written by the plan-feature skill
 INDEX_MAX, PAGE_MAX = 60, 250  # caps from maintain-kb SKILL.md rule 6
@@ -133,7 +141,7 @@ def main():
         links[p] = targets
 
         if rel.split("/")[0] not in EXEMPT + (PLANS,):  # plan pages get this from the plan checks
-            errors += [f"ERROR {rel}: template placeholder {m} left" for m in sorted(set(PLACEHOLDER.findall(prose)))]
+            errors += [f"ERROR {rel}: template placeholder {m} left" for m in placeholders(prose)]
 
         if p == index:
             if lines > INDEX_MAX:
