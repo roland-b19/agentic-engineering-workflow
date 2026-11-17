@@ -3,10 +3,9 @@
 
 A Bash command that names `gh pr` and the word create, new or edit must be one plain `gh pr` command, with
 only `cd <absolute path> &&` allowed before it, so the hook reads its words exactly as bash and zsh pass
-them: quotes are fine (with no `$`, backtick or backslash inside double quotes), and no other shell syntax
-appears outside them (`;`, `&`, `|`, redirections, `$`, backticks, backslashes, new lines, comments, globs,
-braces, `~`, `!`, `^`, a word starting with `=`). Reading every shell form by hand found a new edge case
-in each review round; one plain form leaves none. stdin: the hook JSON.
+them: quotes are fine (with no `$`, backtick or backslash inside double quotes), and nothing in
+SHELL_SYNTAX appears outside them. Quotes and backslashes are ignored when spotting such a command, so
+`"gh" pr cr''eate` is caught too. stdin: the hook JSON.
 Refuses (exit 2, saying what to fix):
 - any other command that names them, such as a commit message holding the words (put that text in a file);
 - `gh pr create` (or its alias `gh pr new`) with no `--body-file`/`-F` (`--web` and `--editor` included),
@@ -23,11 +22,9 @@ that sets no body. When risk_tier.py can't compute a tier, the tier comparison i
 `gh pr` path imports more than the standard minimum, because the hook runs on every Bash call. On any
 error of its own, the hook stays out of the way (exit 0).
 """
-import functools
 import json
 import os
 import re
-import shlex
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,8 +40,10 @@ SHELL_SYNTAX = set(";&|<>()$`\\\n\r#*?[]{}~!^")  # outside quotes, each can chan
 CD = re.compile(r"[ \t]*cd[ \t]+(/[^\s'\"]*|'/[^']*'|\"/[^\"]*\")[ \t]+&&[ \t]+")
 USE_FILE = ("write the body with review-change from merge-branch's assets/pr-body.md, "
             "then pass it as --body-file <absolute path>")
-ALONE = ("run `gh pr create|edit ... --body-file <absolute path>` as its own Bash command, with plain words "
-         "and only `cd <absolute path> &&` before it; text that names it, such as a commit message, goes in a file")
+ALONE = ("a command that names `gh pr` with create, new or edit must be just `gh pr create|edit ... "
+         "--body-file <absolute path>`, with plain words and only `cd <absolute path> &&` before it; "
+         "put text that names it, such as a commit message, in a file")
+QUOTING = str.maketrans("", "", "'\"\\")  # removed before spotting the command, as the shell removes them
 
 
 class NotPlain(Exception):
@@ -68,6 +67,7 @@ def plain_words(text):
         prev = c
     if quote:
         raise NotPlain
+    import shlex  # only commands that name `gh pr` get here; the hook runs on every Bash call
     return shlex.split(text)
 
 
@@ -90,24 +90,25 @@ def gh_pr_command(command):
 
 
 def body_flags(args):
-    """(body file or None, the refused flag or None)."""
-    body_file = refused = None
+    """(body file, inline body flag, fill flag), each None when absent."""
+    body_file = inline = fill = None
     it = iter(args)
     for arg in it:
-        if arg in FILL or arg in ("--body", "-b"):
-            refused = arg
-        elif arg.startswith(("--body=", "-b")):
-            refused = arg.split("=")[0] if arg.startswith("--") else "-b"
+        if arg in FILL:
+            fill = arg
+        elif arg == "--body" or arg.startswith("--body="):
+            inline = "--body"
+        elif arg.startswith("-b"):
+            inline = "-b"
         elif arg in ("--body-file", "-F"):
             body_file = next(it, "")
         elif arg.startswith("--body-file="):
             body_file = arg[len("--body-file="):]
         elif arg.startswith("-F"):
             body_file = arg[2:]
-    return body_file, refused
+    return body_file, inline, fill
 
 
-@functools.lru_cache(maxsize=None)
 def computed_tier(cwd):
     from risk_tier import TierError, compute
     try:
@@ -141,14 +142,14 @@ def body_problems(body, cwd):
 
 
 def check(verb, args, cwd):
-    body_file, refused = body_flags(args)
-    if refused in ("--body", "-b"):
-        return [f"`{refused}` passes the body inline; {USE_FILE}"]
-    if refused and verb == "create":
-        return [f"`{refused}` writes the body from the commits, without the review; {USE_FILE}"]
+    body_file, inline, fill = body_flags(args)
+    if inline:
+        return [f"`{inline}` passes the body inline; {USE_FILE}"]
+    if fill and verb == "create":
+        return [f"`{fill}` writes the body from the commits, without the review; {USE_FILE}"]
     if body_file is None:
         return [f"`gh pr create` has no --body-file; {USE_FILE}"] if verb == "create" else []
-    if body_file == "-" or not os.path.isabs(body_file):
+    if not os.path.isabs(body_file):  # `-` (stdin) included
         return [f"the hook can't read the body file `{body_file}`; {USE_FILE}"]
     try:
         with open(body_file, encoding="utf-8") as f:
@@ -163,13 +164,13 @@ def main():
     if data.get("tool_name") != "Bash":
         return 0
     command = data.get("tool_input", {}).get("command", "")
-    if not re.search(r"\bgh\s+pr\b", command) or not re.search(r"\b(create|new|edit)\b", command):
+    spotted = command.translate(QUOTING)
+    if not re.search(r"\bgh\s+pr\b", spotted) or not re.search(r"\b(create|new|edit)\b", spotted):
         return 0
     try:
         found = gh_pr_command(command)
     except NotPlain:
-        print(f"review_hook: a command that names `gh pr` with create, new or edit must be that command "
-              f"alone; {ALONE}", file=sys.stderr)
+        print(f"review_hook: {ALONE}", file=sys.stderr)
         return 2
     if found is None:
         return 0

@@ -16,7 +16,7 @@ sys.path.insert(0, str(HOOK.parent))
 sys.dont_write_bytecode = True
 from review_hook import SECTIONS  # noqa: E402
 
-ALONE = "must be that command alone"
+ALONE = "must be just `gh pr create|edit"
 
 
 def body(tier="Medium", drop=None, review_table="| Change | Proof | Confidence |\n|---|---|---|\n| a | test | High |"):
@@ -106,6 +106,12 @@ class HookCommandTest(HookCase, unittest.TestCase):
             "cd /tmp && cd /var && gh pr create -F /tmp/b.md",
             "gh pr -R create",  # `-R` takes `create` as its value: no verb is left
         ):
+            self.assert_refused(command, ALONE)
+
+    def test_quoting_doesnt_hide_the_command(self):
+        self.assert_refused('"gh" pr create --fill', "--fill")
+        self.assert_refused("gh pr cr''eate --fill", "--fill")
+        for command in ("gh \\\npr create --fill", "g\\h pr create --fill", "gh pr $'create' --fill"):
             self.assert_refused(command, ALONE)
 
     def test_other_commands_pass(self):
