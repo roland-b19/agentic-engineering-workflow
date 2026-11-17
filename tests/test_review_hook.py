@@ -66,11 +66,14 @@ class HookCommandTest(HookCase, unittest.TestCase):
         self.assert_refused("gh pr create --editor", "has no body")
         for fill in ("--fill", "--fill-first", "--fill-verbose", "-f"):
             self.assert_refused(f"gh pr create {fill}", fill)
+        self.assert_refused("gh pr new --fill", "--fill")  # gh's alias for create
+        self.assert_refused("env GH_PROMPT_DISABLED=1 gh pr create --fill", "--fill")
 
     def test_a_body_built_by_the_shell_is_refused(self):
         self.assert_refused('gh pr create --body "$(cat body.md)"', "built by the shell")
         self.assert_refused("gh pr create --body $(cat body.md)", "built by the shell")
         self.assert_refused('gh pr create -b "`cat body.md`"', "built by the shell")
+        self.assert_refused('gh pr create --body "## Risk\nTier: High$EXTRA"', "built by the shell")
 
     def test_body_files_the_hook_cant_read_are_refused(self):
         for path in ("-", "body.md", "$HOME/body.md", '"$(pwd)/body.md"'):
@@ -82,6 +85,10 @@ class HookCommandTest(HookCase, unittest.TestCase):
         self.assert_passes("gh pr view 12 --json body")
         self.assert_passes("gh pr edit 12 --title 'New title'")
         self.assertEqual(self.run_hook("gh pr create", tool="Edit").returncode, 0)
+
+    def test_heredoc_text_is_not_read_as_commands(self):
+        self.assert_passes("git commit -F - <<'EOF'\nDon't let gh pr create --fill run\nEOF\ngit push")
+        self.assert_passes("cat > notes.md <<-EOF\n\tgh pr new --web\n\tEOF")
 
     def test_an_unsplittable_command_is_refused(self):
         self.assert_refused("gh pr create --body 'unclosed", "can't be split")
@@ -99,7 +106,7 @@ class ReviewHookTest(HookCase, TierRepoCase):
         path = self.body_file(body())
         for flags in (f"--body-file {path}", f"--body-file={path}", f"-F {path}", f"-F{path}"):
             self.assert_passes(f"gh pr create --title t {flags}")
-        text = body().replace("`", "")
+        text = body().replace("`git revert -m 1 <merge commit>`", "Revert the merge commit.")
         for flags in ("--body {}", "--body={}", "-b {}"):
             self.assert_passes("gh pr create " + flags.format(shlex.quote(text)))
 
@@ -123,6 +130,24 @@ class ReviewHookTest(HookCase, TierRepoCase):
     def test_a_tier_script_failure_skips_the_tier_comparison(self):
         self.git(self.main, "remote", "set-head", "origin", "--delete")
         self.assert_passes(f"gh pr create -F {self.body_file(body(tier='Low'))}")
+
+    def test_comments_fences_and_placeholders_dont_count_as_filled(self):
+        commented = body().replace("Adds a thing.", "<!-- TODO -->")
+        self.assert_refused(f"gh pr create -F {self.body_file(commented)}", "`## Summary` section is empty")
+        fenced = body(tier="Low") + "\n```\n## Risk\nTier: High\n```\n"
+        self.assert_refused(f"gh pr create -F {self.body_file(fenced)}", "computes Medium")
+        unfilled = body().replace("| a | test | High |", "| <one part of the change> | test | High |")
+        self.assert_refused(f"gh pr create -F {self.body_file(unfilled)}", "placeholder <one part of the change>")
+        self.assert_passes(f"gh pr create -F {self.body_file(body() + 'Revert: `git revert -m 1 <merge commit>`')}")
+
+    def test_the_tier_is_computed_where_the_command_runs(self):
+        self.cwd = self.root  # the session's folder is not the repo; the command cds into it
+        low = self.body_file(body(tier="Low"))
+        self.assert_refused(f"cd {self.main} && gh pr create -F {low}", "computes Medium")
+        self.assert_refused(f"cd main\ngh pr create -F {low}", "computes Medium")
+
+    def test_a_new_line_ends_the_command(self):
+        self.assert_passes(f"gh pr create -F {self.body_file(body())}\nrm -f stale.txt")
 
     def test_edit_is_checked_when_it_sets_a_body(self):
         self.assert_refused(f"gh pr edit 12 --body-file {self.body_file(body(drop='Risk'))}", "no `## Risk`")

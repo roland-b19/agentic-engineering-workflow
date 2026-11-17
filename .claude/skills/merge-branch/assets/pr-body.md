@@ -24,6 +24,7 @@ Tier: <Low|Medium|High>
 Confidence: High = a test fails without the fix, or command output shows it. Medium = confirmed by reading the code. Low = plausible only.
 
 ## How to revert
-`git revert -m 1 <merge commit>`<, then any data or setting to restore.>
+`git revert -m 1 <merge commit>`
+<Any data or setting to restore after the revert, or "Nothing else.">
 
 <The attribution lines the session was given for pull requests.>

@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """PreToolUse hook on Bash: a pull request body must show its review.
 
-Checks every `gh pr create`, and every `gh pr edit` that sets a body, in the command (after `cd x &&`,
-`;`, `|` or a new line too). stdin: the hook JSON. Refuses (exit 2, saying what to fix):
+Checks every `gh pr create` (or its alias `gh pr new`), and every `gh pr edit` that sets a body, in the
+command (after `cd x &&`, `;`, `|` or a new line too; heredoc text is skipped). stdin: the hook JSON.
+Refuses (exit 2, saying what to fix):
 - `gh pr create` with no body flag (`--web` and `--editor` included), or with `--fill`, `--fill-first`,
   `--fill-verbose` or `-f`;
-- a `--body`/`-b` value with `$(` or a backtick, or a `--body-file`/`-F` path that is `-`, relative,
-  holds `$(`, a backtick or `$`, or can't be read: the hook must read the body it checks;
+- a `--body`/`-b` value with `$` or a backtick, or a `--body-file`/`-F` path that is `-`, relative,
+  holds `$` or a backtick, or can't be read: the hook must read the body it checks, as the shell passes it;
 - a body missing one of the sections Summary, Testing, Risk, Review and How to revert (`## ` headings),
-  or with one of them empty;
+  or with one of them empty, or with a template placeholder such as `<one part of the change>` left
+  (comments and fenced blocks don't count, as in plan pages);
 - a Review section with no table header row naming both Proof and Confidence;
-- a Risk section without `Tier: Low|Medium|High`, or with a tier below the one risk_tier.py computes.
+- a Risk section without `Tier: Low|Medium|High`, or with a tier below the one risk_tier.py computes in
+  the folder the command runs in (the session's, or the last `cd <path>` before it).
 When risk_tier.py can't compute a tier, the tier comparison is skipped. Only the `gh pr` path imports
 more than the standard minimum, because the hook runs on every Bash call. A command it can't split while
 it holds `gh pr create` or `gh pr edit` is refused with the same advice. On any other error of its
@@ -28,26 +31,50 @@ sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folders
 
 SECTIONS = ("Summary", "Testing", "Risk", "Review", "How to revert")
 TIERS = ("Low", "Medium", "High")
+VERBS = {"create": "create", "new": "create", "edit": "edit"}  # `gh pr new` is gh's alias for create
 FILL = {"--fill", "--fill-first", "--fill-verbose", "-f"}
+SEPARATORS = "();<>|&\n"
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 USE_FILE = ("write the body with review-change from merge-branch's assets/pr-body.md, "
             "then pass it as --body-file <absolute path>")
 
 
+def without_heredocs(command):
+    """The command with each heredoc's text lines removed: they are data, not commands."""
+    lines, kept, end = command.split("\n"), [], None
+    for line in lines:
+        if end is not None:
+            if line.strip() == end:
+                end = None
+            continue
+        kept.append(line)
+        match = HEREDOC.search(line)
+        end = match.group(2) if match else None
+    return "\n".join(kept)
+
+
+def is_separator(token):
+    return bool(token) and all(c in SEPARATORS for c in token)
+
+
 def commands(command):
-    """The argument lists after each `gh pr create` or `gh pr edit`: (verb, args)."""
+    """(verb, args, folder) for each `gh pr create|new|edit`: folder is the last `cd <path>` before it, or ""."""
     import shlex
-    lex = shlex.shlex(command, posix=True, punctuation_chars=True)
-    lex.whitespace_split = True
+    lex = shlex.shlex(without_heredocs(command), posix=True, punctuation_chars=SEPARATORS)
+    lex.whitespace, lex.whitespace_split = " \t\r", True  # a new line ends a command, as `;` does
     tokens = list(lex)
-    found = []
-    for i in range(len(tokens) - 2):
-        if tokens[i:i + 2] == ["gh", "pr"] and tokens[i + 2] in ("create", "edit"):
+    found, folder = [], ""
+    for i, token in enumerate(tokens):
+        starts = i == 0 or is_separator(tokens[i - 1])
+        if starts and token == "cd" and i + 1 < len(tokens) and not is_separator(tokens[i + 1]):
+            folder = os.path.join(folder, os.path.expanduser(tokens[i + 1]))
+        elif tokens[i:i + 2] == ["gh", "pr"] and i + 2 < len(tokens) and tokens[i + 2] in VERBS:
             args = []
-            for token in tokens[i + 3:]:
-                if token and all(c in "();<>|&" for c in token):
+            for arg in tokens[i + 3:]:
+                if is_separator(arg):
                     break
-                args.append(token)
-            found.append((tokens[i + 2], args))
+                args.append(arg)
+            found.append((VERBS[tokens[i + 2]], args, folder))
     return found
 
 
@@ -83,11 +110,14 @@ def computed_tier(cwd):
 
 
 def body_problems(body, cwd):
-    from check_plan import sections
-    found = sections(body)
+    from check_plan import COMMENT, FENCE, INLINE_CODE, PLACEHOLDER, sections
+    uncommented = FENCE.sub("", COMMENT.sub("", body))
+    found = sections(uncommented)
     problems = [f"the body has no `## {name}` section" if name not in found
                 else f"the `## {name}` section is empty" for name in SECTIONS
                 if not found.get(name, "").strip()]
+    problems += [f"template placeholder {m} left" for m in
+                 sorted(set(PLACEHOLDER.findall(INLINE_CODE.sub("", uncommented))))]
     review = found.get("Review", "")
     if not any(line.lstrip().startswith("|") and "Proof" in line and "Confidence" in line
                for line in review.split("\n")):
@@ -117,8 +147,8 @@ def check(verb, args, cwd):
                 body = f.read()
         except OSError:
             return [f"the body file `{body_file}` can't be read; {USE_FILE}"]
-    elif "$(" in body or "`" in body or body == "$":
-        return [f"the hook can't read a body built by the shell; {USE_FILE}"]
+    elif "$" in body or "`" in body:
+        return [f"the hook can't read a body built by the shell (`$` or a backtick); {USE_FILE}"]
     return body_problems(body, cwd)
 
 
@@ -127,7 +157,7 @@ def main():
     if data.get("tool_name") != "Bash":
         return 0
     command = data.get("tool_input", {}).get("command", "")
-    if not re.search(r"\bgh\s+pr\s+(create|edit)\b", command):
+    if not re.search(r"\bgh\s+pr\s+(create|new|edit)\b", command):
         return 0
     cwd = data.get("cwd") or os.getcwd()
     try:
@@ -135,7 +165,7 @@ def main():
     except ValueError:
         print(f"review_hook: the command can't be split to check the PR body; {USE_FILE}", file=sys.stderr)
         return 2
-    problems = [p for verb, args in found for p in check(verb, args, cwd)]
+    problems = [p for verb, args, folder in found for p in check(verb, args, os.path.join(cwd, folder))]
     if problems:
         print("review_hook: the PR body must show its review (review-change skill):\n- "
               + "\n- ".join(problems), file=sys.stderr)
