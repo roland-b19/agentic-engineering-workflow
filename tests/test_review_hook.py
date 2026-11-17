@@ -1,7 +1,6 @@
 """Regression tests for the PR body hook (review-change/scripts/review_hook.py) and the body template."""
 import json
 import re
-import shlex
 import subprocess
 import sys
 import tempfile
@@ -16,6 +15,8 @@ TEMPLATE = ROOT / ".claude/skills/merge-branch/assets/pr-body.md"
 sys.path.insert(0, str(HOOK.parent))
 sys.dont_write_bytecode = True
 from review_hook import SECTIONS  # noqa: E402
+
+ALONE = "must be that command alone"
 
 
 def body(tier="Medium", drop=None, review_table="| Change | Proof | Confidence |\n|---|---|---|\n| a | test | High |"):
@@ -60,63 +61,64 @@ class HookCommandTest(HookCase, unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = self.cwd = Path(tmp.name)
 
-    def test_create_without_a_body_or_with_fill_is_refused(self):
-        self.assert_refused("gh pr create --title t", "has no body")
-        self.assert_refused("gh pr create --web", "has no body")
-        self.assert_refused("gh pr create --editor", "has no body")
+    def test_create_without_a_body_file_or_with_fill_is_refused(self):
+        self.assert_refused("gh pr create --title t", "has no --body-file")
+        self.assert_refused("gh pr create --web", "has no --body-file")
+        self.assert_refused("gh pr create --editor", "has no --body-file")
         for fill in ("--fill", "--fill-first", "--fill-verbose", "-f"):
             self.assert_refused(f"gh pr create {fill}", fill)
         self.assert_refused("gh pr new --fill", "--fill")  # gh's alias for create
-        self.assert_refused("env GH_PROMPT_DISABLED=1 gh pr create --fill", "--fill")
 
-    def test_a_body_built_by_the_shell_is_refused(self):
-        self.assert_refused('gh pr create --body "$(cat body.md)"', "built by the shell")
-        self.assert_refused("gh pr create --body $(cat body.md)", "built by the shell")
-        self.assert_refused('gh pr create -b "`cat body.md`"', "built by the shell")
-        self.assert_refused('gh pr create --body "## Risk\nTier: High$EXTRA"', "built by the shell")
+    def test_an_inline_body_is_refused(self):
+        for flags in ("--body x", "--body=x", "-b x", "-bx"):
+            self.assert_refused(f"gh pr create {flags}", "passes the body inline")
+        self.assert_refused("gh pr edit 12 --body 'x'", "passes the body inline")
 
     def test_body_files_the_hook_cant_read_are_refused(self):
-        for path in ("-", "body.md", "$HOME/body.md", '"$(pwd)/body.md"'):
+        for path in ("-", "body.md"):
             self.assert_refused(f"gh pr create --body-file {path}", "can't read the body file")
         self.assert_refused(f"gh pr create -F {self.root}/missing.md", "can't be read")
+
+    def test_only_a_lone_plain_gh_pr_command_is_read(self):
+        for command in (
+            'git commit -m "mention gh pr create"',
+            "echo gh pr create",
+            "env GH_PROMPT_DISABLED=1 gh pr create --fill",
+            "git push && gh pr create -F /tmp/b.md",
+            "gh pr create -F /tmp/b.md | cat",
+            "true; gh pr create -F /tmp/b.md",
+            "gh pr create -F /tmp/b.md\nrm -f stale.txt",
+            "gh pr create --title t \\\n  -F /tmp/b.md",
+            "gh pr create -F - <<'EOF'\n## Summary\nEOF",
+            'gh pr create --body "$(cat body.md)"',
+            'gh pr create -b "`cat body.md`"',
+            "gh pr create --body $'## Summary\\nx'",
+            "gh pr create -F $HOME/b.md",
+            'gh pr create -F "$HOME/b.md"',
+            "gh pr create -F ~/b.md",
+            "gh pr create -F /tmp/*.md",
+            "gh pr create -F /tmp/{a,b}.md",
+            "gh pr create -F =b.md",
+            "gh pr create -F /tmp/b.md # a comment",
+            "gh pr create --body 'unclosed",
+            "cd sub && gh pr create -F /tmp/b.md",  # a relative cd: the tier folder could differ (CDPATH)
+            "cd /tmp; gh pr create -F /tmp/b.md",
+            "cd /tmp && cd /var && gh pr create -F /tmp/b.md",
+            "gh pr -R create",  # `-R` takes `create` as its value: no verb is left
+        ):
+            self.assert_refused(command, ALONE)
 
     def test_other_commands_pass(self):
         self.assert_passes("git status")
         self.assert_passes("gh pr view 12 --json body")
+        self.assert_passes("gh pr list --label new")  # a plain `gh pr` with another verb
+        self.assert_passes("gh pr -R owner/repo checkout new")
         self.assert_passes("gh pr edit 12 --title 'New title'")
-        self.assertEqual(self.run_hook("gh pr create", tool="Edit").returncode, 0)
-
-    def test_heredoc_text_is_not_read_as_commands(self):
-        self.assert_passes("git commit -F - <<'EOF'\nDon't let gh pr create --fill run\nEOF\ngit push")
-        self.assert_passes("cat > notes.md <<-EOF\n\tgh pr new --web\n\tEOF")
-
-    def test_here_strings_quoted_heredoc_marks_and_comments_hide_no_command(self):
-        self.assert_refused("true <<<EOF\ngh pr create --fill", "--fill")
-        self.assert_refused('git commit -m "use <<EOF"\ngh pr create --fill', "--fill")
-        self.assert_refused("echo hi # don't use <<EOF\ngh pr create --fill", "--fill")
-        self.assert_refused("cat <<A <<-B\nx\nA\n\tB\ngh pr create --fill", "--fill")
-        self.assert_refused("echo $((x<<y))\ngh pr create --fill", "--fill")
-        self.assert_passes("git commit -F - <<\\EOF\nit's gh pr create --fill\n  EOF\nEOF\ngit push")
+        self.assertEqual(self.run_hook("echo gh pr create", tool="Edit").returncode, 0)
 
     def test_flags_before_the_verb_are_read(self):
         self.assert_refused("gh pr -R owner/repo create --fill", "--fill")
-        self.assert_refused("gh pr --repo=owner/repo new --web", "has no body")
-
-    def test_an_unsplittable_command_is_refused(self):
-        self.assert_refused("gh pr create --body 'unclosed", "can't be split")
-        self.assert_refused("gh pr create --body $'unclosed\\'", "can't")  # read as `$` then a quote
-
-    def test_ansi_c_strings_are_decoded(self):
-        self.assert_refused("echo $'it\\'s'; gh pr create --fill", "--fill")
-        self.assert_refused("gh pr $'create' --fill", "--fill")
-        self.assert_refused("gh pr create --body $'## Summary\\nx'", "no `## Testing` section")
-        for nul in ("\\0", "\\x00"):  # the shell ends the string at a NUL
-            self.assert_refused(f"gh pr create --body $'## Summary\\nx{nul}\\n## Testing\\nx'", "no `## Testing` section")
-
-    def test_ansi_c_escapes_the_shells_read_differently_are_refused(self):
-        for escape in ("\\cJ", "\\u000a", "\\U0000000a", "\\x", "\\q"):  # zsh reads `\cJ` as `cJ`, bash as a new line
-            self.assert_refused(f"gh pr create --body $'## Summary\\nx{escape}## Testing\\nx'", "built by the shell")
-        self.assert_refused("echo $'\\q it\\'s'; gh pr create --fill", "--fill")  # still split as one word
+        self.assert_refused("gh pr --repo=owner/repo new --web", "has no --body-file")
 
 
 class ReviewHookTest(HookCase, TierRepoCase):
@@ -129,11 +131,10 @@ class ReviewHookTest(HookCase, TierRepoCase):
 
     def test_a_complete_body_passes_in_every_flag_form(self):
         path = self.body_file(body())
-        for flags in (f"--body-file {path}", f"--body-file={path}", f"-F {path}", f"-F{path}"):
+        for flags in (f"--body-file {path}", f"--body-file={path}", f"-F {path}", f"-F{path}", f"-F '{path}'",
+                      f'--body-file "{path}"'):
             self.assert_passes(f"gh pr create --title t {flags}")
-        text = body().replace("`git revert -m 1 <merge commit>`", "Revert the merge commit.")
-        for flags in ("--body {}", "--body={}", "-b {}"):
-            self.assert_passes("gh pr create " + flags.format(shlex.quote(text)))
+        self.assert_passes(f"gh pr create --title 'it''s; a | b $x' -F {path}")  # quoted text is plain
 
     def test_each_missing_or_empty_section_is_named(self):
         for name in SECTIONS:
@@ -164,30 +165,16 @@ class ReviewHookTest(HookCase, TierRepoCase):
         unfilled = body().replace("| a | test | High |", "| <one part of the change> | test | High |")
         self.assert_refused(f"gh pr create -F {self.body_file(unfilled)}", "placeholder <one part of the change>")
         self.assert_passes(f"gh pr create -F {self.body_file(body() + 'Revert: `git revert -m 1 <merge commit>`')}")
-
-    def test_an_ansi_c_body_is_read_as_the_shell_passes_it(self):
-        plain = body().replace("`git revert -m 1 <merge commit>`", "git revert -m 1 abc1234")  # no backticks
-        text = plain.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n")
-        self.assert_passes(f"gh pr create --body $'{text}'")
         self.assert_passes(f"gh pr create -F {self.body_file(body() + '<details><summary>Logs</summary></details>')}")
 
     def test_the_tier_is_computed_where_the_command_runs(self):
         self.cwd = self.root  # the session's folder is not the repo; the command cds into it
         low = self.body_file(body(tier="Low"))
         self.assert_refused(f"cd {self.main} && gh pr create -F {low}", "computes Medium")
-        self.assert_refused(f"cd main\ngh pr create -F {low}", "computes Medium")
-
-    def test_a_new_line_ends_the_command_but_a_continued_line_doesnt(self):
-        self.assert_passes(f"gh pr create -F {self.body_file(body())}\nrm -f stale.txt")
-        self.assert_passes(f"gh pr create --title t \\\n  --body-file {self.body_file(body())}")
+        self.assert_refused(f"cd '{self.main}' && gh pr create -F {low}", "computes Medium")
 
     def test_edit_is_checked_when_it_sets_a_body(self):
         self.assert_refused(f"gh pr edit 12 --body-file {self.body_file(body(drop='Risk'))}", "no `## Risk`")
-
-    def test_commands_after_cd_or_on_another_line_are_checked(self):
-        self.assert_refused("cd sub && gh pr create --fill", "--fill")
-        self.assert_refused("git push -u origin feature\ngh pr create --title t", "has no body")
-        self.assert_refused(f"true; gh pr create -F {self.body_file(body(tier='Low'))} | cat", "computes Medium")
 
     def test_the_template_has_every_section_and_passes_once_filled(self):
         text = TEMPLATE.read_text().replace("Tier: <Low|Medium|High>", "Tier: Medium")
