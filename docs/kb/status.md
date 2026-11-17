@@ -13,13 +13,13 @@ last_verified: 2026-11-17
 | Clean project and hand-off readiness | done (D-017); dead-code tools wait for the code review stage |
 | Missing capabilities (find or build a tool) | done: golden rule 3 and find-or-build-tool (D-016) |
 | Token and usage optimization | done: the principle (D-004) is enough; the user wants no further research |
-| Requirements and spec | per project, nothing in the workflow (D-044) |
+| Requirements and spec | per project, nothing in the workflow (D-050) |
 | Planning | started: features are planned in a new session that builds them (D-022); how planning is done is being designed in its own session, to become a skill |
-| Implementation | nothing to add: it follows a complete plan (D-044) |
+| Implementation | nothing to add: it follows a complete plan (D-050) |
 | Testing and verification | done for now (D-033 to D-036); the per-stack setup pages are not yet tried on a real project |
 | Code review | started: being designed in its own session with the user's ideas |
 | CI and PRs | done (D-026 to D-030); `main` here is protected |
-| Deploy | per project: each project makes its own skill with make-skill (D-044) |
+| Deploy | per project: each project makes its own skill with make-skill (D-050) |
 | Parallel agents and sessions | started: writers in git worktrees, each reaching main through a PR (D-026 to D-028); splitting work across agents and orchestration not designed |
 
 More stages may be added as the research goes on.

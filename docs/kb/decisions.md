@@ -194,12 +194,12 @@ Newest at the bottom. Superseded and obsolete decisions move to `archive/decisio
 - **Rejected:** a SQLite FTS5 index rebuilt automatically when a page changes (still a stored copy with more code, FTS5 is missing from some Python builds, and its speed pays only at many thousands of pages). Section indexes plus grep, with no tool (unranked hits, and several index levels per lookup). Vector or embedding search (D-005: infrastructure, plus a model to install or pay for). The rule on the conventions page only (that page isn't loaded every session, so grep would stay the habit).
 - **Status:** active
 
-## D-043: Long unattended runs use auto mode and the user's word, with no special mechanism (2026-11-17)
+## D-049: Long unattended runs use auto mode and the user's word, with no special mechanism (2026-11-17)
 - **Why:** the user runs Claude Code in auto mode and says when they will be away or asleep. From that message until they are back, Claude doesn't wait, ask questions or ask permission: at each choice it takes the option it would recommend, keeps going, and lists the choices it made in the PR body and the KB log so the user can check them on return. The user's away message can also allow what normally needs their word, such as merging. The safety limits still hold: Claude never pushes the default branch or force-pushes, and anything the session's rules forbid stays forbidden.
 - **Rejected:** a dedicated mechanism such as hooks that answer prompts or keep Claude working (the user sees no need; auto mode plus the message is enough). Bypass-permissions mode (it removes the safety checks auto mode keeps).
 - **Status:** active
 
-## D-044: Requirements, spec and deploy are per project; implementation needs no stage of its own (2026-11-17)
+## D-050: Requirements, spec and deploy are per project; implementation needs no stage of its own (2026-11-17)
 - **Why:** how a project gathers requirements, writes its spec and deploys depends on the product and its hosting, so a generic version would be a guess. Each project builds its own skill with make-skill when it needs one. Implementation starts only once planning has produced a complete, good-quality plan, and the existing pieces already cover it: the golden rules, verify, the reviews and the PR.
 - **Rejected:** a generic deploy skill or requirements template in the workflow (every project differs). An implementation stage with its own rules (nothing to add beyond planning).
 - **Status:** active
