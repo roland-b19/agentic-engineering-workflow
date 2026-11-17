@@ -36,7 +36,7 @@ More stages may be added as the research goes on.
   - in an existing codebase, run audit-project before maintain-kb init
   - an update mode that brings later workflow changes, agents included, into installed projects, keeping their adaptations (D-019)
   - merge each skill's `assets/hook-settings.json` (maintain-kb, verify, merge-branch) into the target's `.claude/settings.json`; the guard's off switch (`claude.mainFolderWrites`) is per-clone git config that only the user sets (D-048)
-  - apply the conventions gotchas: `!.claude/` and `.claude/worktrees/` in `.gitignore` when needed, `.worktreeinclude` and `worktree.symlinkDirectories` for what worktrees need
+  - apply the conventions gotchas: `!.claude/`, `.claude/worktrees/` and `.pr-body.md` in `.gitignore` when needed, `.worktreeinclude` and `worktree.symlinkDirectories` for what worktrees need
   - add `docs/kb/log/*.md merge=union` to the target's `.gitattributes` (D-026)
   - set the target up for PRs with merge-branch's `references/setup-github.md`: its one check command, the CI workflow, and default-branch protection with the user's OK (D-048, D-051)
   - for each language the target project uses, install the official `<lang>-lsp` plugin and its language server binary, and enable it in the project's `.claude/settings.json` `enabledPlugins`; each machine also runs `claude plugin install <plugin>@claude-plugins-official --scope project` (D-041)
