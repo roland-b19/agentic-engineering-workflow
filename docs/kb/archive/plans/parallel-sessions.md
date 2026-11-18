@@ -10,7 +10,7 @@ When a plan has a work split (D-046), the planning session must start one sessio
 
 ## Scope
 - In: a work-split procedure in plan-feature (`references/work-split.md`): getting the plan into the default branch, starting the parts, tracking them, forwarding the user's "merge" in order, and finishing the feature. A brief template (`assets/brief.md`). A status script (`scripts/parts_status.py`) that reads the plan's work split and git and GitHub. The links to them from plan-feature's steps 8 and 9, merge-branch's cleanup step, and the KB.
-- Out: agent teams, `/batch`, cloud sessions and `claude --bg` (rejected in D-061 and D-068). A cap on how many sessions run at once (D-061). Starting a dependent part from another part's branch (D-063). Any change to the guard hook, the `Owns:` rule or the work split table format (D-046, D-048). Ad-hoc sessions outside a plan: they keep following the host app's guidance and the guard hook. The workflow installer (its own plan, `docs/kb/plans/workflow-installer.md`).
+- Out: agent teams, `/batch`, cloud sessions and `claude --bg` (rejected in D-061 and D-068). A cap on how many sessions run at once (D-061). Starting a dependent part from another part's branch (D-063). Any change to the guard hook, the `Owns:` rule or the work split table format (D-046, D-048). Ad-hoc sessions outside a plan: they keep following the host app's guidance and the guard hook. The workflow installer (its own plan, `docs/kb/archive/plans/workflow-installer.md`).
 - No work split: step 3 needs step 2, steps 4 to 6 are short docs, and the whole build is smaller than the cost of starting, tracking and merging parts.
 
 ## Done criteria
