@@ -1,6 +1,6 @@
 ---
 summary: Roadmap of workflow stages and their status, next steps, and open questions.
-last_verified: 2026-11-17
+last_verified: 2026-11-18
 ---
 
 # Status
@@ -21,7 +21,7 @@ last_verified: 2026-11-17
 | CI and PRs | done (D-026, D-028, D-029, D-051, D-056); `main` here is protected |
 | Deploy | per project: each project makes its own skill with make-skill (D-050) |
 | Parallel agents and sessions | done: every writer in its own git worktree, reaching main through a PR, with hooks that guard the main folder, warn on overlap and require `Owns:` in briefs (D-026, D-028, D-048); plans split work by file ownership and merge order (D-046); a plan's parts run as sessions, tracked from git and GitHub and merged in order by the planning session (D-060 to D-068); [plan](archive/plans/parallel-sessions.md); not yet tried on a real plan |
-| Install and update | built, and installed in one real project (life-tracker, its PR 133), where it worked but for one bug, fixed; update not yet tried on a real project: a personal skill clones this repo and follows `setup/SETUP.md`; a script copies what `setup/manifest.json` ships, and updates merge three ways with a generated changelog (D-069 to D-072); [plan](plans/workflow-installer.md) |
+| Install and update | built, and installed in one real project (life-tracker, its PR 133), where it worked but for one bug, fixed; update not yet tried on a real project: a personal skill clones this repo and follows `setup/SETUP.md`; a script copies what `setup/manifest.json` ships, and updates merge three ways with a generated changelog (D-069 to D-072); [plan](archive/plans/workflow-installer.md) |
 
 More stages may be added as the research goes on.
 
