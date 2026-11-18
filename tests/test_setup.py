@@ -186,10 +186,18 @@ class InstallTest(SetupCase):
         self.assertNotIn("copied", r.stdout)
         self.assertNotIn("added", r.stdout)
 
-    def test_the_section_goes_after_the_title(self):
-        self.write(self.target, "CLAUDE.md", "# Project\n\nIntro.\n")
-        self.setup("install")
-        self.assertEqual(self.read("CLAUDE.md"), "# Project\n\n## Golden rules\n1. One.\n2. Two.\n\nIntro.\n")
+    def test_the_section_goes_before_the_first_section(self):
+        cases = {  # the project's CLAUDE.md -> after install
+            "# Project\n\nIntro.\n\n## Commands\nnpm test\n":
+                "# Project\n\nIntro.\n\n## Golden rules\n1. One.\n2. Two.\n\n## Commands\nnpm test\n",
+            "# Project\n\nIntro.\n": "# Project\n\nIntro.\n\n## Golden rules\n1. One.\n2. Two.\n",
+            "Intro.\n\n## Commands\n": "Intro.\n\n## Golden rules\n1. One.\n2. Two.\n\n## Commands\n",
+        }
+        for before, after in cases.items():
+            with self.subTest(before=before):
+                self.write(self.target, "CLAUDE.md", before)
+                self.setup("install")
+                self.assertEqual(self.read("CLAUDE.md"), after)
 
     def test_a_differing_file_and_section_are_listed_and_kept(self):
         self.write(self.target, ".claude/skills/a/SKILL.md", "mine\n")

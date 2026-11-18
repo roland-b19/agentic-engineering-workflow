@@ -181,8 +181,9 @@ def get_section(text, heading):
 
 
 def put_section(text, heading, block):
-    """The text with the section replaced by block, added after the `#` title line if missing, or
-    removed when block is None."""
+    """The text with the section replaced by block, or removed when block is None. A missing section
+    goes before the first `##` section (at the end if there is none), so no text of the project's,
+    such as the intro under the title, ends up inside it."""
     lines = (text or "").split("\n")
     span = section_span(lines, heading)
     new = [] if block is None else block.rstrip("\n").split("\n")
@@ -192,15 +193,11 @@ def put_section(text, heading, block):
             while end < len(lines) and not lines[end].strip():
                 end += 1
         return "\n".join(lines[:start] + new + lines[end:])
-    if not text:
-        return block.rstrip("\n") + "\n"
-    title = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
-    if title is None:
-        return "\n".join(new + [""] + lines)
-    rest = lines[title + 1:]
-    while rest and not rest[0].strip():
-        rest = rest[1:]
-    return "\n".join(lines[:title + 1] + [""] + new + ([""] + rest if rest else [""]))
+    first = next((i for i, line in enumerate(lines) if line.startswith("## ")), len(lines))
+    head, tail = lines[:first], lines[first:]
+    while head and not head[-1].strip():
+        head.pop()
+    return "\n".join(head + ([""] if head else []) + new + [""] + tail)
 
 
 # ---- hooks ----
