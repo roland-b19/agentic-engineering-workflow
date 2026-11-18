@@ -161,12 +161,17 @@ class Run:
 
 # ---- CLAUDE.md sections ----
 
+def next_section(lines, start=0):
+    """Index of the first `##` heading line at or after start, or len(lines)."""
+    return next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
+
+
 def section_span(lines, heading):
     """(start, end) line indexes of the `## heading` section, without its trailing blank lines, or None."""
     start = next((i for i, line in enumerate(lines) if line.rstrip() == f"## {heading}"), None)
     if start is None:
         return None
-    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    end = next_section(lines, start + 1)
     while end > start + 1 and not lines[end - 1].strip():
         end -= 1
     return start, end
@@ -193,7 +198,7 @@ def put_section(text, heading, block):
             while end < len(lines) and not lines[end].strip():
                 end += 1
         return "\n".join(lines[:start] + new + lines[end:])
-    first = next((i for i, line in enumerate(lines) if line.startswith("## ")), len(lines))
+    first = next_section(lines)
     head, tail = lines[:first], lines[first:]
     while head and not head[-1].strip():
         head.pop()
