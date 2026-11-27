@@ -37,15 +37,19 @@ class CheckCommandTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("2 of 2 passed", r.stdout)
 
-    def test_failing_tests_fail_the_run_and_kb_check_still_runs(self):
-        self.write("tests/test_stub.py", FAILING_TEST)
-        self.write(KB_CHECK, "print('kb_check ran')\n")
+    def test_each_test_file_is_its_own_check_and_all_run_after_a_failure(self):
+        self.write("tests/test_a.py", FAILING_TEST)
+        self.write("tests/test_b.py", PASSING_TEST)
+        self.write(KB_CHECK, "open('kb_ran', 'w').close()\n")
         r = self.run_script()
         self.assertEqual(r.returncode, 1)
-        self.assertIn("kb_check ran", r.stdout)
-        self.assertIn("check failed: unit tests", r.stdout)
+        self.assertTrue((self.repo / "kb_ran").exists())
+        self.assertIn("--- tests/test_a.py\n", r.stdout)
+        self.assertIn("test_bad", r.stdout)  # the failing check's output is shown
+        self.assertNotIn("--- tests/test_b.py", r.stdout)
+        self.assertIn("check failed: tests/test_a.py", r.stdout)
         self.assertNotIn("check failed: kb_check", r.stdout)
-        self.assertIn("1 of 2 passed", r.stdout)
+        self.assertIn("2 of 3 passed", r.stdout)
 
 
 if __name__ == "__main__":

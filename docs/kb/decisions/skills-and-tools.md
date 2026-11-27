@@ -28,7 +28,7 @@ Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions
 - **Status:** active
 
 ## D-075: Decisions and patterns change through golden rules 1 and 5 and maintain-kb's Update; there is no change-decision skill (2026-11-17)
-- **Why:** the user found the skill not needed: golden rule 5 already asks the user's OK before a rule or convention changes, maintain-kb's Update supersedes and archives the old decision, golden rule 1 migrates every usage in the same change, and audit-project catches leftovers at a milestone. The skill was a second path over the same rules, and its description loaded in every session.
+- **Why:** the user found the skill not needed: golden rule 5 already asks the user's OK before a rule or convention changes, maintain-kb's Update supersedes and deletes the old decision, golden rule 1 migrates every usage in the same change, and golden rule 2 removes what a change leaves unused. The skill was a second path over the same rules, and its description loaded in every session.
 - **Rejected:** keeping the change-decision skill (D-040; the user's choice).
 - **Status:** active
 

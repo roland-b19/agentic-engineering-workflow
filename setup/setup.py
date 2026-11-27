@@ -7,15 +7,14 @@ Usage:
 
 <clone> is a clone of the workflow repo; <target> is the project's top folder, a git repo.
 Everything it installs comes from the clone's commits through git, never its working folder, so local
-files (such as __pycache__) stay out; only its helper modules (risk_tier, kb_check) load from the
-folder. What ships is in setup/manifest.json at that commit.
+files (such as __pycache__) stay out; only its helper module kb_check loads from the folder. What ships is in setup/manifest.json at that commit.
 
-install copies the shipped files, the CLAUDE.md sections, the hook entries without a `<...>`
-placeholder and the .gitignore lines, and records the clone's repo and commit in
+install copies the shipped files, the CLAUDE.md sections and the .gitignore lines, and records the clone's repo and commit in
 <target>/.claude/workflow.json. It never overwrites a project file that differs.
 update merges the changes between the recorded commit (base) and the clone's HEAD (new) three ways,
 keeping the project's own changes, and prints a changelog: the PR titles of the merges that changed
-shipped files or CLAUDE.md sections, and the decisions added and archived.
+shipped files or CLAUDE.md sections, and the decisions added and removed. It also removes from
+.claude/settings.json every hook whose script the update deleted, so no hook points at a missing file.
 
 Prints one line per action, then a `needs you:` list of what the agent must settle with the user.
 Exit code 0 when that list is empty, 1 when it is not, 2 on an error.
@@ -30,22 +29,41 @@ import tempfile
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1] / ".claude/skills"
-sys.path[:0] = [str(SKILLS / "review-change/scripts"), str(SKILLS / "maintain-kb/scripts")]
+sys.path.insert(0, str(SKILLS / "maintain-kb/scripts"))
 sys.dont_write_bytecode = True  # leave nothing behind in the clone
-from risk_tier import glob_pattern  # noqa: E402  (one glob syntax for the tier lists and the manifest)
 from kb_check import COMMENT, is_decision_file  # noqa: E402  (read decision pages as kb_check does)
 
 MANIFEST = "setup/manifest.json"
 RECORD = ".claude/workflow.json"
 SETTINGS = ".claude/settings.json"
-HOOK_ASSET = re.compile(r"\.claude/skills/[^/]+/assets/hook-settings\.json\Z")
-PLACEHOLDER = re.compile(r"<[^<>\n]+>")  # a part of an asset's command each project fills in
 DECISION = re.compile(r"^## (D-\d+):[ \t]*(.*)$", re.MULTILINE)  # kb_check's, plus the title
-ARCHIVED_DECISIONS = "archive/decisions.md"
 
 
 class SetupError(Exception):
     pass
+
+
+def glob_pattern(glob):
+    """A compiled regex for a manifest glob: `**/` matches zero or more folders, a trailing `**`
+    matches everything below, and `*` and `?` never match `/`."""
+    out, i = [], 0
+    while i < len(glob):
+        if glob.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif glob.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif glob[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif glob[i] == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(glob[i]))
+            i += 1
+    return re.compile("".join(out) + r"\Z")
 
 
 def git(repo, *args, binary=False, check=True):
@@ -209,67 +227,6 @@ def put_section(text, heading, block, after=None):
     return "\n".join(head + ([""] if head else []) + new + [""] + tail)
 
 
-# ---- hooks ----
-
-def hook_entries(settings):
-    """{(event, matcher, command): hook} for every hook in a settings object."""
-    out = {}
-    for event, groups in (settings or {}).get("hooks", {}).items():
-        for group in groups:
-            for hook in group.get("hooks", []):
-                out[(event, group.get("matcher"), hook.get("command"))] = hook
-    return out
-
-
-def add_hook(settings, key, hook):
-    event, matcher, _ = key
-    groups = settings.setdefault("hooks", {}).setdefault(event, [])
-    for group in groups:
-        if group.get("matcher") == matcher:
-            group.setdefault("hooks", []).append(hook)
-            return
-    groups.append(({"matcher": matcher} if matcher is not None else {}) | {"hooks": [hook]})
-
-
-def set_hook(settings, key, hook):
-    """Replace (hook given) or remove (None) the hook with this key."""
-    event, matcher, command = key
-    groups = settings["hooks"][event]
-    for group in groups:
-        if group.get("matcher") == matcher:
-            hooks = group["hooks"]
-            for i, h in enumerate(hooks):
-                if h.get("command") == command:
-                    if hook is None:
-                        del hooks[i]
-                    else:
-                        hooks[i] = hook
-                    break
-    settings["hooks"][event] = [g for g in groups if g.get("hooks")]
-    if not settings["hooks"][event]:
-        del settings["hooks"][event]
-
-
-def describe(key):
-    event, matcher, command = key
-    return f"{event}{f' [{matcher}]' if matcher else ''}: {command}"
-
-
-class Settings:
-    def __init__(self, run):
-        self.run = run
-        data = run.read(SETTINGS)
-        try:
-            self.data = json.loads(data) if data is not None else {}
-        except json.JSONDecodeError as e:
-            raise SetupError(f"{SETTINGS} is not valid JSON: {e}")
-        self.loaded = json.dumps(self.data)
-
-    def save(self):
-        if json.dumps(self.data) != self.loaded:
-            self.run.write(SETTINGS, json.dumps(self.data, indent=2) + "\n")
-
-
 # ---- shared steps ----
 
 def append_gitignore(run, lines):
@@ -338,22 +295,6 @@ def install(clone, target):
     if claude_md != original:
         run.write("CLAUDE.md", claude_md)
 
-    settings = Settings(run)
-    for path in sorted(p for p in new.ships if HOOK_ASSET.match(p)):
-        text = new.text(path)
-        if PLACEHOLDER.search(text):
-            run.did(f"skipped {path}: it has a placeholder, its skill's setup step adds it")
-            continue
-        have = hook_entries(settings.data)
-        for key, hook in hook_entries(json.loads(text)).items():
-            if key not in have:
-                add_hook(settings.data, key, hook)
-                run.did(f"added hook {describe(key)}")
-            elif have[key] != hook:
-                run.need(f"{SETTINGS}: hook {describe(key)} differs from {path}: {json.dumps(have[key])} "
-                         f"here, {json.dumps(hook)} in the workflow")
-    settings.save()
-
     append_gitignore(run, new.manifest["gitignore"])
     record = run.read(RECORD)
     write_record(run, clone, new.commit, json.loads(record) if record else None)
@@ -392,13 +333,50 @@ def three_way(run, what, base, new, have, labels):
 
 
 def decisions(src):
-    active, archived = {}, {}
+    """{number: title} of the decisions on the commit's decisions pages."""
+    found = {}
     for path in src.files:
         rel = path.removeprefix("docs/kb/")
         if rel != path and is_decision_file(rel):
-            found = DECISION.findall(COMMENT.sub("", src.text(path)))
-            (archived if rel == ARCHIVED_DECISIONS else active).update(found)
-    return active, archived
+            found.update(DECISION.findall(COMMENT.sub("", src.text(path))))
+    return found
+
+
+def drop_dead_hooks(run, deleted):
+    """Remove from the project's settings every hook whose command names a file the update deleted: a
+    hook whose script is gone fails, and a PreToolUse one blocks the tool call."""
+    raw = run.read(SETTINGS)
+    if raw is None or not deleted:
+        return
+    try:
+        settings = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise SetupError(f"{SETTINGS} is not valid JSON: {e}")
+    events = settings.get("hooks")
+    if not isinstance(events, dict):
+        return
+    for event in list(events):
+        for group in events[event]:
+            keep = []
+            for hook in group.get("hooks", []):
+                command = hook.get("command", "")
+                if any(path in command for path in deleted):
+                    run.did(f"removed hook {event}: {command} (its script was removed from the workflow)")
+                else:
+                    keep.append(hook)
+            group["hooks"] = keep
+        events[event] = [g for g in events[event] if g.get("hooks")]
+        if not events[event]:
+            del events[event]
+    if json.dumps(settings) == json.dumps(json.loads(raw)):
+        return
+    if not events:
+        del settings["hooks"]
+    if settings:
+        run.write(SETTINGS, json.dumps(settings, indent=2) + "\n")
+    else:
+        run.delete(SETTINGS)
+        run.did(f"deleted {SETTINGS} (nothing left in it)")
 
 
 def sections_changed(clone, merge, headings):
@@ -422,10 +400,10 @@ def changelog(clone, base, new, shipped):
         number = re.search(r"#(\d+)", subject)
         title = next((line.strip() for line in body.split("\n") if line.strip()), subject)
         print(f"  {f'PR #{number.group(1)}' if number else sha[:7]}: {title}")
-    (base_active, base_archived), (new_active, new_archived) = decisions(base), decisions(new)
-    added = [(d, h) for d, h in new_active.items() if d not in base_active and d not in base_archived]
-    gone = [(d, h) for d, h in new_archived.items() if d not in base_archived]
-    for label, items in (("decisions added", added), ("decisions superseded or archived", gone)):
+    old, now = decisions(base), decisions(new)
+    added = [(d, h) for d, h in now.items() if d not in old]
+    gone = [(d, h) for d, h in old.items() if d not in now]
+    for label, items in (("decisions added", added), ("decisions removed", gone)):
         if items:
             print(f"{label}:")
             for d, h in sorted(items, key=lambda item: int(item[0][2:])):
@@ -518,42 +496,7 @@ def update(clone, target):
     if claude_md != original:
         run.write("CLAUDE.md", claude_md)
 
-    settings = Settings(run)
-    for path in sorted(p for p in base.ships | new.ships if HOOK_ASSET.match(p)):
-        b_text = base.text(path) if path in base.ships else None
-        n_text = new.text(path) if path in new.ships else None
-        if b_text == n_text:
-            continue
-        if PLACEHOLDER.search(b_text or "") or PLACEHOLDER.search(n_text or ""):
-            run.need(f"{SETTINGS}: {path} changed and has a placeholder; apply the change by hand "
-                     f"(git -C {clone} diff {base.commit[:7]} {new.commit[:7]} -- {path})")
-            continue
-        be = hook_entries(json.loads(b_text) if b_text else None)
-        ne = hook_entries(json.loads(n_text) if n_text else None)
-        for key in sorted(set(be) | set(ne), key=str):
-            have = hook_entries(settings.data).get(key)
-            if key not in ne:
-                if have == be[key]:
-                    set_hook(settings.data, key, None)
-                    run.did(f"removed hook {describe(key)}")
-                elif have is not None:
-                    run.need(f"{SETTINGS}: hook {describe(key)} was removed from the workflow, but the project "
-                             f"changed it to {json.dumps(have)}; keep or delete it")
-            elif key not in be:
-                if have is None:
-                    add_hook(settings.data, key, ne[key])
-                    run.did(f"added hook {describe(key)}")
-                elif have != ne[key]:
-                    run.need(f"{SETTINGS}: hook {describe(key)} is new in the workflow as {json.dumps(ne[key])}, "
-                             f"but the project has {json.dumps(have)}")
-            elif be[key] != ne[key] and have is not None and have != ne[key]:
-                if have == be[key]:
-                    set_hook(settings.data, key, ne[key])
-                    run.did(f"updated hook {describe(key)}")
-                else:
-                    run.need(f"{SETTINGS}: hook {describe(key)} changed in the workflow and in the project: "
-                             f"was {json.dumps(be[key])}, workflow {json.dumps(ne[key])}, project {json.dumps(have)}")
-    settings.save()
+    drop_dead_hooks(run, [p for p in base.ships - new.ships if not run.path(p).exists()])
 
     templates = [glob_pattern(g) for g in new.manifest["templates"]]
     changed = [p for p in sorted(base.ships | new.ships)

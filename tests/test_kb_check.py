@@ -87,11 +87,6 @@ class CheckTest(unittest.TestCase):
         self.write("status.md", page(verified=(dt.date.today() - dt.timedelta(days=61)).isoformat()))
         self.assert_finding("WARN", "last verified 61 days ago")
 
-    def test_history_folders_are_exempt(self):
-        self.write("log/2000-01.md", "## Summary\n- old\n")
-        self.write("archive/status.md", "no frontmatter\n")
-        self.assertEqual(self.check()[0], 0)
-
     def test_plan_pages_get_the_plan_checks(self):
         self.write("INDEX.md", "# KB\n- [status](status.md)\n- [plan](plans/export.md)\n")
         self.write("plans/export.md", page("## Goal\nExport data.\n"))
@@ -107,28 +102,12 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("plans/export.md: plan pages need the plan-feature skill", r.stdout)
 
-    def test_past_log_month_needs_summary(self):
-        self.write("log/2000-01.md", "## 2000-01-01 — Entry\n")
-        self.assert_finding("WARN", "log/2000-01.md: past month has no '## Summary'")
-
     def test_uncommitted_covered_code_is_not_flagged(self):
         # Work in progress is the normal state; the check flags covered code once it is committed.
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         self.write("status.md", page(extra="covers: src/**\n"))
         (self.root / "src").mkdir()
         (self.root / "src/app.py").write_text("x = 1\n")
-        code, out = self.check()
-        self.assertEqual(code, 0, out)
-        self.assertNotIn("WARN", out)
-
-    def test_long_bullet_in_the_newest_log_entry(self):
-        long = "- " + "x" * 199
-        self.write(f"log/{TODAY[:7]}.md", f"# Log\n\n## Old\n{long}\n\n## New\n- short\n  {long}\n")
-        self.assert_finding("WARN", f"log/{TODAY[:7]}.md: 1 bullet(s) in the newest entry over 200 characters")
-
-    def test_long_bullets_in_older_log_entries_are_not_flagged(self):
-        long = "- " + "x" * 199
-        self.write(f"log/{TODAY[:7]}.md", f"# Log\n\n## Old\n{long}\n\n## New\n- {'y' * 198}\n")
         code, out = self.check()
         self.assertEqual(code, 0, out)
         self.assertNotIn("WARN", out)
@@ -148,8 +127,7 @@ class CheckTest(unittest.TestCase):
         self.write("INDEX.md", "# KB\n- [status](status.md)\n- [decisions](decisions/general.md)\n")
 
     def test_decision_number_used_twice(self):
-        self.decisions("## D-001: A (2026-01-01)\n## D-002: B (2026-01-01)\n")
-        self.write("archive/decisions.md", "## D-001: Old A (2025-01-01)\n")
+        self.decisions("## D-001: A (2026-01-01)\n## D-001: B (2026-01-01)\n")
         self.assert_finding("ERROR", "decision D-001 also in")
 
     def test_decision_number_used_twice_across_area_pages(self):
@@ -172,12 +150,11 @@ class CheckTest(unittest.TestCase):
         self.write("status.md", page("Owner: <name of the owner>.\n"))
         self.assert_finding("ERROR", "status.md: template placeholder <name of the owner> left (fill it in, or put literal text in backticks)")
 
-    def test_code_html_autolinks_and_history_are_not_placeholders(self):
+    def test_code_html_and_autolinks_are_not_placeholders(self):
         self.write("status.md", page("`<cmd>`, <https://example.com>, <me@example.com>, <!-- <y> -->\n"
                                        "<a href=/docs>docs</a> <img src=x.png>\n"
                                        '<details open>\n<summary>Notes</summary>\n<img src="x.png" alt="x"><br/>\n</details>\n'
                                        "```\n<x>\n```\n"))
-        self.write(f"log/{TODAY[:7]}.md", "# Log\n\n## Entry\n- <old note>\n")
         code, out = self.check()
         self.assertEqual(code, 0, out)
 

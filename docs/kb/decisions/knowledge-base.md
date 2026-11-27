@@ -1,5 +1,5 @@
 ---
-summary: Decisions on the knowledge base: where it lives, its rules, its hooks, search and archiving.
+summary: Decisions on the knowledge base: where it lives, its rules, its pages, and deleting obsolete content.
 last_verified: 2026-11-17
 ---
 
@@ -34,7 +34,7 @@ Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions
 
 
 ## D-059: Decisions live on one page per area (2026-11-17)
-- **Why:** `decisions.md` was at 230 of its 250 lines with nine decisions to come (maintain-kb rule 6). The areas: foundation, knowledge base, skills and tools, git and PRs, quality, planning; a new area gets a new page. Numbers stay unique across pages. kb_check and merge-branch's renumber script read every page in `decisions/` plus `archive/decisions.md`. Their read of a lone `decisions.md`, kept so a branch made before the split renumbered right, was dropped on 2026-11-17 once no such branch was left.
+- **Why:** `decisions.md` was at 230 of its 250 lines with nine decisions to come (maintain-kb rule 6). The areas: foundation, knowledge base, skills and tools, git and PRs, quality, planning; a new area gets a new page. Numbers stay unique across pages. kb_check reads every page in `decisions/`.
 - **Rejected:** a separate session for the split first (it blocks this stage, and the split is mechanical). Splitting by number range (readers look for an area, not a number). Compacting old entries (rule 4: never delete knowledge).
 - **Status:** active
 

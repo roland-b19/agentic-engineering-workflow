@@ -1,5 +1,5 @@
 ---
-summary: Decisions on planning features: new sessions, plan pages, checks, review and work splits.
+summary: Decisions on planning features: where planning runs, plan pages, checks and review.
 last_verified: 2026-11-17
 ---
 
@@ -8,7 +8,7 @@ last_verified: 2026-11-17
 Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions are deleted; the one that replaces a decision names it (D-082).
 
 ## D-043: A plan is complete when it passes one checklist, with core items always and the rest when they apply (2026-11-17)
-- **Why:** the user starts building only from a complete, good-quality plan, and every session must judge "complete" the same way (golden rule 1). Core items, always: goal and scope (in and out), testable done criteria, every design choice settled with the user and recorded as a decision with no open questions left, ordered steps that each name their files and tests, cleanup and doc updates (golden rules 2 and 5), and readable by a new session with no chat history. Items only when they apply: a work split for parallel sessions, data migration, risks or research spikes. This scales the plan with the feature (D-003). The checklist lives in the plan-feature skill.
+- **Why:** the user starts building only from a complete, good-quality plan, and every session must judge "complete" the same way (golden rule 1). Core items, always: goal and scope (in and out), testable done criteria, every design choice settled with the user and recorded as a decision with no open questions left, ordered steps that each name their files and tests, cleanup and doc updates (golden rules 2 and 5), and readable by a new session with no chat history. Items only when they apply: data migration, risks or research spikes. This scales the plan with the feature (D-003). The checklist lives in the plan-feature skill.
 - **Rejected:** one fixed checklist for every feature (heavy for small ones, against D-003). A free-form plan judged by a reviewer (sessions would judge "done" differently).
 - **Status:** active
 
