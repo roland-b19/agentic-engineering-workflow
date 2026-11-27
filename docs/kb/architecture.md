@@ -13,13 +13,13 @@ The workflow is built from Claude Code's own mechanisms, so Claude follows it au
 |---|---|---|
 | `CLAUDE.md` | short always-on rules, plus the import of the KB index | every session, so keep it minimal |
 | Skills (`.claude/skills/<name>/`) | multi-step procedures | the description every session; the body only when the skill runs |
-| Subagents (`.claude/agents/<name>.md`) | procedures that need no user input and pay for a separate context (D-023) | the description every session; the body only when it runs, in a fresh context (see domain) |
+| Subagents (`.claude/agents/<name>.md`) | procedures that need no user input and pay for a separate context (D-078) | the description every session; the body only when it runs, in a fresh context (see domain) |
 | Hooks (`.claude/settings.json`) | deterministic "every time X, do Y" behaviour | none, unless a hook prints context for Claude |
 | Knowledge base (`docs/kb/`) | project memory: product and domain, decisions, state, history | INDEX every session; other pages on demand |
 
 ## Repo layout
 - `CLAUDE.md` holds the six golden rules (D-016, D-017, D-021, D-022, D-029, D-047), imports `docs/kb/INDEX.md`, and points to the KB rules, which live in maintain-kb (D-006).
-- `.claude/skills/make-skill/` turns a procedure from the conversation into a skill or a subagent, or decides it belongs in `CLAUDE.md`, the KB or a hook instead (D-008, D-023). The subagent rules sit in its `references/subagent.md`, so skill-only runs don't load them.
+- `.claude/skills/make-skill/` turns a procedure from the conversation into a skill or a subagent, or decides it belongs in `CLAUDE.md`, the KB or a hook instead (D-008, D-078). The subagent rules sit in its `references/subagent.md`, so skill-only runs don't load them.
 - `.claude/skills/maintain-kb/` handles the KB's init, update and lint operations. `scripts/kb_check.py` runs the mechanical checks (among them a template placeholder such as `<Title>` left in a page, with the placeholder pattern that `check_plan.py` and the PR body hook share), `scripts/kb_search.py` ranks KB sections for a query, read live from the pages (D-042), `scripts/kb_hook.py` is the KB reminder hook (D-010), and `assets/` holds a template for each page init creates (INDEX, domain, architecture, conventions, status, a decisions area, a log month), `page.md` for any later page, and the hook settings that init installs.
 - `.claude/skills/find-or-build-tool/` finds an existing tool or proposes one to build when a capability is missing (D-016). It sets up data tools read-only and per project, and records their usage rules (D-031).
 - `.claude/skills/audit-project/` finds dead code, competing patterns, deprecated leftovers and KB drift, and cleans up what the user approves. It runs at the end of each feature or roadmap stage, and before maintain-kb init in an existing codebase (D-017). It marks where it stopped with an `Audit clean at <commit>` line in the log. It also lists merged branches and leftover worktrees, because a session archived without merging leaves its branch behind.

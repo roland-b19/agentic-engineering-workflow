@@ -23,7 +23,7 @@ Golden rule 1 applies to this repo too. Follow these, and change one only throug
 - **New feature:** planned and designed in a new session, which then builds it (golden rule 6, D-022). In this repo, each new workflow stage is a new feature.
 - **Planning a feature:** the plan-feature skill (D-043, D-044, D-046, D-047, D-074).
 - **Changing a decision or pattern:** the user's OK first (golden rule 5), then maintain-kb Update supersedes the old decision and the same change migrates every usage (golden rule 1) (D-075).
-- **New skill or subagent:** make-skill, into `.claude/skills/<name>/` or `.claude/agents/<name>.md` (D-015, D-023).
+- **New skill or subagent:** make-skill, into `.claude/skills/<name>/` or `.claude/agents/<name>.md` (D-015, D-078).
 - **KB changes:** follow the maintain-kb rules: Update right after each change that alters a fact (golden rule 5), Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.
 - **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder. Skills point to their own files by repo path (D-032) and name no project decisions (D-037). Two exceptions: the one check command lives where merge-branch's `references/setup-github.md` puts it, here `scripts/check.py`; and the installer, `setup/setup.py`, belongs to no skill, since a project has nothing installed before it runs (D-069).
 - **Hooks:** wired in `.claude/settings.json`, running a script that lives in the skill it belongs to. The skill ships the entry as `assets/hook-settings.json` (see Gotchas).
