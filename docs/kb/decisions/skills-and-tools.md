@@ -5,7 +5,7 @@ last_verified: 2026-11-27
 
 # Decisions: Skills and tools
 
-Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions move to `archive/decisions.md`.
+Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions are deleted; the one that replaces a decision names it (D-082).
 
 ## D-015: Skills live in each project's `.claude/skills/`, not in `~/.claude/skills/` (2026-11-16)
 - **Why:** a skill often needs small changes to fit a project, and a project copy can change without affecting other projects. The installer puts the copies in place and updates them (D-069 to D-071); its few-line entry point is the one personal skill (D-069).

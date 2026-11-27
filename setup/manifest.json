@@ -1,6 +1,6 @@
 {
   "ship": [".claude/skills/**", ".claude/agents/**"],
-  "claude_md_sections": ["Golden rules"],
+  "claude_md_sections": ["Golden rules", "Model and effort"],
   "gitignore": ["!.claude/", ".claude/worktrees/", ".claude/settings.local.json", "CLAUDE.local.md", ".pr-body.md"],
   "templates": [
     ".claude/skills/maintain-kb/assets/*.md",

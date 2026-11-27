@@ -5,7 +5,7 @@ last_verified: 2026-11-17
 
 # Decisions: Foundation
 
-Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions move to `archive/decisions.md`.
+Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions are deleted; the one that replaces a decision names it (D-082).
 
 ## D-001: Build the workflow from native Claude Code mechanisms (2026-11-16)
 - **Why:** `CLAUDE.md`, skills, hooks and settings load automatically, so Claude follows the workflow without being told to.

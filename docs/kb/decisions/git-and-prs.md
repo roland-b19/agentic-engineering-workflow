@@ -5,7 +5,7 @@ last_verified: 2026-11-17
 
 # Decisions: Git and PRs
 
-Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions move to `archive/decisions.md`.
+Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions are deleted; the one that replaces a decision names it (D-082).
 
 ## D-029: A session pushes its own branch and opens its PR without asking once its checks pass (2026-11-16)
 - **Why:** the PR is where the user reviews, so asking before the push adds a step without adding control. Golden rule 4 now says done means the change is in an open PR with CI green. The default branch is never pushed to, force-pushes need the user's OK, and the merge needs the user's word unless the project allows merging on green. Branch protection enforces the first for admins too and blocks force-pushes to the default branch, so Claude's token can't break those; force-pushes to other branches rest on the rule alone.

@@ -185,10 +185,11 @@ def get_section(text, heading):
     return None if span is None else "\n".join(lines[span[0]:span[1]]) + "\n"
 
 
-def put_section(text, heading, block):
+def put_section(text, heading, block, after=None):
     """The text with the section replaced by block, or removed when block is None. A missing section
-    goes before the first `##` section (at the end if there is none), so no text of the project's,
-    such as the intro under the title, ends up inside it."""
+    goes right after the `## after` section when the text has one, so shipped sections keep the
+    manifest's order; otherwise before the first `##` section (at the end if there is none), so no
+    text of the project's, such as the intro under the title, ends up inside it."""
     lines = (text or "").split("\n")
     span = section_span(lines, heading)
     new = [] if block is None else block.rstrip("\n").split("\n")
@@ -198,8 +199,11 @@ def put_section(text, heading, block):
             while end < len(lines) and not lines[end].strip():
                 end += 1
         return "\n".join(lines[:start] + new + lines[end:])
-    first = next_section(lines)
+    prev = section_span(lines, after) if after else None
+    first = prev[1] if prev else next_section(lines)
     head, tail = lines[:first], lines[first:]
+    while tail and not tail[0].strip():
+        tail.pop(0)
     while head and not head[-1].strip():
         head.pop()
     return "\n".join(head + ([""] if head else []) + new + [""] + tail)
@@ -320,13 +324,14 @@ def install(clone, target):
 
     claude_md = original = (run.read("CLAUDE.md") or b"").decode() or None
     source_md = new.text("CLAUDE.md")
-    for heading in new.manifest["claude_md_sections"]:
+    heads = new.manifest["claude_md_sections"]
+    for i, heading in enumerate(heads):
         block = get_section(source_md, heading)
         have = get_section(claude_md, heading)
         if block is None:
             continue
         if have is None:
-            claude_md = put_section(claude_md, heading, block)
+            claude_md = put_section(claude_md, heading, block, after=heads[i - 1] if i else None)
             run.did(f"added the '{heading}' section to CLAUDE.md")
         elif have.rstrip() != block.rstrip():
             run.need(f"CLAUDE.md: the project's '{heading}' section differs from the workflow's")
@@ -487,7 +492,8 @@ def update(clone, target):
         what = f"CLAUDE.md '{heading}' section"
         if have is None:
             if b is None and n is not None:
-                claude_md = put_section(claude_md, heading, n)
+                i = new_heads.index(heading)
+                claude_md = put_section(claude_md, heading, n, after=new_heads[i - 1] if i else None)
                 run.did(f"added the {what}")
             elif n is not None and b != n:
                 run.did(f"kept deleted the {what} (the project deleted it; the workflow changed it)")
