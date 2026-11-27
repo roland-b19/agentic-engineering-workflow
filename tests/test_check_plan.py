@@ -8,16 +8,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / ".claude/skills/plan-feature/scripts/check_plan.py"
 TEMPLATE = ROOT / ".claude/skills/plan-feature/assets/plan.md"
-sys.path.insert(0, str(CHECK.parent))
-sys.dont_write_bytecode = True
-from check_plan import split_rows  # noqa: E402
-
-SPLIT = """
-## Work split
-| Part | Steps | Owns (only this part changes) | Needs merged first |
-|---|---|---|---|
-{rows}
-"""
 
 
 def plan(steps="1. [ ] Add the exporter — files: `src/export.py` (create); tests: `tests/test_export.py`",
@@ -121,35 +111,6 @@ class CheckPlanTest(unittest.TestCase):
         for status in ("Status: approved 2026-11-17", "Status: done 2026-11-18"):
             with self.subTest(status=status):
                 self.assertEqual(self.check(plan(status=status))[0], 0)
-
-    def test_valid_work_split_passes(self):
-        rows = "| A | 1 | `src/api/` | — |\n| B | 2 | `src/ui/`, `tests/ui/` | A |"
-        self.assertEqual(self.check(plan(extra=SPLIT.format(rows=rows)))[0], 0)
-
-    def test_split_with_one_part(self):
-        self.assert_error(plan(extra=SPLIT.format(rows="| A | 1 | `src/` | — |")), "fewer than two parts")
-
-    def test_split_overlapping_files(self):
-        rows = "| A | 1 | `src/api/` | — |\n| B | 2 | `src/api/routes.py` | A |"
-        self.assert_error(plan(extra=SPLIT.format(rows=rows)), "parts A and B both own")
-
-    def test_split_needs_later_part(self):
-        rows = "| A | 1 | `src/api/` | B |\n| B | 2 | `src/ui/` | — |"
-        self.assert_error(plan(extra=SPLIT.format(rows=rows)), "part A needs B, which is not listed above it")
-
-    def test_split_part_listed_twice(self):
-        rows = "| A | 1 | `src/api/` | — |\n| A | 2 | `src/ui/` | — |"
-        self.assert_error(plan(extra=SPLIT.format(rows=rows)), "part A is listed twice")
-
-    def test_split_part_owns_nothing(self):
-        rows = "| A | 1 | src/api | — |\n| B | 2 | `src/ui/` | — |"
-        self.assert_error(plan(extra=SPLIT.format(rows=rows)), "part A owns no files")
-
-    def test_split_rows(self):
-        body = SPLIT.format(rows="| A | 1–2 | `src/api/` | — |\n| B | 3 | `src/ui/`, `tests/ui/` | A, none |\n| C | 4 | `x/` |")
-        self.assertEqual(split_rows(body), [("A", ["src/api/"], []),
-                                            ("B", ["src/ui/", "tests/ui/"], ["A"]),
-                                            ("C", ["x/"], None)])
 
 
 if __name__ == "__main__":

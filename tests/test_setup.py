@@ -3,6 +3,7 @@ import ast
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,11 +12,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SETUP = ROOT / "setup/setup.py"
-sys.path.insert(0, str(ROOT / ".claude/skills/review-change/scripts"))
-sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folder
-from risk_tier import glob_pattern  # noqa: E402
-from test_overlap import RepoCase  # noqa: E402  (its git and write helpers)
-from test_synced_copies import PLACEHOLDER as PLACEHOLDER_STOP  # noqa: E402
+sys.path.insert(0, str(ROOT / "setup"))
+sys.dont_write_bytecode = True  # leave no __pycache__ in the skill folders
+from setup import glob_pattern  # noqa: E402
 
 MANIFEST = {
     "ship": [".claude/skills/**"],
@@ -26,13 +25,6 @@ MANIFEST = {
 }
 CLAUDE = "# Workflow\n\n## Golden rules\n1. One.\n2. Two.\n\n## Knowledge base\nKB.\n"
 RULES = "".join(f"line {i}\n" for i in range(1, 10))
-
-
-def hooks(event, command, matcher=None, timeout=10):
-    group = {"hooks": [{"type": "command", "command": command, "timeout": timeout}]}
-    if matcher:
-        group = {"matcher": matcher} | group
-    return {"hooks": {event: [group]}}
 
 
 def tracked():
@@ -83,23 +75,41 @@ class ManifestTest(unittest.TestCase):
                                     "before sys.dont_write_bytecode = True")
 
 
-class SetupCase(RepoCase):
-    """A workflow repo (src) with one commit, and an empty project (target) with one commit; RepoCase's
-    origin and main folder are not made."""
+class SetupCase(unittest.TestCase):
+    """A workflow repo (src) with one commit, and an empty project (target) with one commit. Both are
+    built once per class and copied into each test's own folder."""
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        proto = cls.__new__(cls)  # the instance helpers, without a test method
+        proto.root = cls.template = Path(os.path.realpath(tmp.name))
+        proto.src, proto.target = proto.root / "src", proto.root / "target"
+        for repo in (proto.src, proto.target):
+            proto.git(proto.root, "init", "-q", "-b", "main", str(repo))
+            proto.git(repo, "config", "user.email", "test@example.com")
+            proto.git(repo, "config", "user.name", "Test")
+        proto.git(proto.src, "remote", "add", "origin", "https://github.com/someone/workflow.git")
+        proto.write(proto.target, "README.md", "project\n")
+        proto.commit(proto.target, "init")
+        cls.base = proto.make_source(proto.base_files())
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(os.path.realpath(tmp.name))
         self.src, self.target = self.root / "src", self.root / "target"
-        for repo in (self.src, self.target):
-            self.git(self.root, "init", "-q", "-b", "main", str(repo))
-            self.git(repo, "config", "user.email", "test@example.com")
-            self.git(repo, "config", "user.name", "Test")
-        self.git(self.src, "remote", "add", "origin", "https://github.com/someone/workflow.git")
-        self.write(self.target, "README.md", "project\n")
-        self.commit(self.target, "init")
-        self.base = self.make_source(self.base_files())
+        for name in ("src", "target"):
+            shutil.copytree(self.template / name, self.root / name, symlinks=True)
+
+    def git(self, cwd, *args):
+        return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True).stdout
+
+    def write(self, cwd, name, text):
+        path = Path(cwd) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
 
     def base_files(self):
         return {
@@ -108,11 +118,8 @@ class SetupCase(RepoCase):
             ".claude/skills/a/SKILL.md": "a\n",
             ".claude/skills/a/rules.md": RULES,
             ".claude/skills/a/old.md": "old\n",
-            ".claude/skills/a/assets/hook-settings.json": json.dumps(hooks("PreToolUse", "python3 a_hook.py", "Bash")),
-            ".claude/skills/v/assets/hook-settings.json": json.dumps(hooks("Stop", PLACEHOLDER_STOP)),
             ".claude/skills/kb/assets/status.md": "status template\n",
             "docs/kb/decisions/foundation.md": "# Foundation\n\n## D-001: First\n\n## D-002: Second\n",
-            "docs/kb/archive/decisions.md": "# Archive\n",
         }
 
     def make_source(self, files):
@@ -151,12 +158,6 @@ class SetupCase(RepoCase):
         return {str(p.relative_to(self.target)): p.read_bytes() for p in self.target.rglob("*")
                 if p.is_file() and ".git" not in p.relative_to(self.target).parts}
 
-    def settings(self):
-        return json.loads(self.read(".claude/settings.json"))
-
-    def commands(self):
-        return {h["command"]: h for groups in self.settings()["hooks"].values() for g in groups for h in g["hooks"]}
-
 
 class InstallTest(SetupCase):
     def test_install_into_an_empty_repo(self):
@@ -171,11 +172,6 @@ class InstallTest(SetupCase):
         record = json.loads(self.read(".claude/workflow.json"))
         self.assertEqual(record["source"], "https://github.com/someone/workflow.git")
         self.assertEqual(record["commit"], self.base)
-
-    def test_the_hook_with_a_placeholder_is_not_added(self):
-        self.setup("install")
-        self.assertEqual(set(self.commands()), {"python3 a_hook.py"})
-        self.assertEqual(self.settings()["hooks"]["PreToolUse"][0]["matcher"], "Bash")
 
     def test_a_second_run_changes_nothing(self):
         self.setup("install")
@@ -199,6 +195,15 @@ class InstallTest(SetupCase):
                 self.setup("install")
                 self.assertEqual(self.read("CLAUDE.md"), after)
 
+    def test_sections_keep_the_manifest_order(self):
+        manifest = MANIFEST | {"claude_md_sections": ["Golden rules", "Model and effort"]}
+        claude = CLAUDE.replace("## Knowledge base", "## Model and effort\nTable.\n\n## Knowledge base")
+        self.land(2, "Two sections", {"setup/manifest.json": json.dumps(manifest), "CLAUDE.md": claude})
+        self.write(self.target, "CLAUDE.md", "# Project\n\nIntro.\n\n## Commands\nnpm test\n")
+        self.assertEqual(self.setup("install").returncode, 0)
+        self.assertEqual(self.read("CLAUDE.md"), "# Project\n\nIntro.\n\n## Golden rules\n1. One.\n2. Two.\n\n"
+                         "## Model and effort\nTable.\n\n## Commands\nnpm test\n")
+
     def test_a_differing_file_and_section_are_listed_and_kept(self):
         self.write(self.target, ".claude/skills/a/SKILL.md", "mine\n")
         self.write(self.target, "CLAUDE.md", "# Project\n\n## Golden rules\nMine.\n")
@@ -209,23 +214,6 @@ class InstallTest(SetupCase):
         self.assertIn("- CLAUDE.md: the project's 'Golden rules' section differs", r.stdout)
         self.assertEqual(self.read(".claude/skills/a/SKILL.md"), "mine\n")
         self.assertEqual(self.read("CLAUDE.md"), "# Project\n\n## Golden rules\nMine.\n")
-
-    def test_existing_settings_keep_their_hooks(self):
-        own = hooks("PostToolUse", "./lint.sh", "Edit") | {"model": "opus"}
-        own["hooks"]["PreToolUse"] = [{"matcher": "Bash", "hooks": [{"type": "command", "command": "./mine.sh"}]}]
-        self.write(self.target, ".claude/settings.json", json.dumps(own))
-        self.assertEqual(self.setup("install").returncode, 0)
-        settings = self.settings()
-        self.assertEqual(settings["model"], "opus")
-        self.assertEqual(set(self.commands()), {"./lint.sh", "./mine.sh", "python3 a_hook.py"})
-        self.assertEqual(len(settings["hooks"]["PreToolUse"]), 1)  # joined the group with the same matcher
-
-    def test_a_same_hook_with_other_fields_is_listed(self):
-        self.write(self.target, ".claude/settings.json", json.dumps(hooks("PreToolUse", "python3 a_hook.py", "Bash", 99)))
-        r = self.setup("install")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("hook PreToolUse [Bash]: python3 a_hook.py differs", r.stdout)
-        self.assertEqual(self.commands()["python3 a_hook.py"]["timeout"], 99)
 
     def test_gitignore_lines_are_not_doubled(self):
         self.write(self.target, ".gitignore", "node_modules\n!.claude/")
@@ -299,8 +287,7 @@ class UpdateTest(SetupCase):
     def test_changelog(self):
         self.land(7, "Change the a skill", {".claude/skills/a/SKILL.md": "a2\n",
                                             "docs/kb/decisions/foundation.md": "# Foundation\n\n## D-001: First\n\n"
-                                            "## D-003: Third\n\n<!--\n## D-004: Commented out\n-->\n",
-                                            "docs/kb/archive/decisions.md": "# Archive\n\n## D-002: Second\n"})
+                                            "## D-003: Third\n\n<!--\n## D-004: Commented out\n-->\n"})
         self.land(8, "Only docs", {"docs/kb/status.md": "status\n"})
         self.land(9, "Change the golden rules", {"CLAUDE.md": CLAUDE.replace("Two.", "Two, changed.")})
         self.land(10, "Change only the KB section", {"CLAUDE.md": CLAUDE.replace("Two.", "Two, changed.")
@@ -312,7 +299,7 @@ class UpdateTest(SetupCase):
         self.assertNotIn("Change only the KB section", r.stdout)
         self.assertNotIn("D-004", r.stdout)
         self.assertIn("decisions added:\n  D-003: Third\n", r.stdout)
-        self.assertIn("decisions superseded or archived:\n  D-002: Second\n", r.stdout)
+        self.assertIn("decisions removed:\n  D-002: Second\n", r.stdout)
         self.assertNotIn("D-001", r.stdout)
         self.assertEqual(json.loads(self.read(".claude/workflow.json"))["commit"],
                          self.git(self.src, "rev-parse", "HEAD").strip())
@@ -401,6 +388,16 @@ class UpdateTest(SetupCase):
         self.assertNotIn("kept deleted", r.stdout)
         self.assertEqual(self.read("CLAUDE.md"), "# Project\n")
 
+    def test_a_new_section_goes_after_the_one_before_it(self):
+        self.write(self.target, "CLAUDE.md", "# Project\n\n## Golden rules\n1. One.\n2. Two.\n\n## Mine\nx\n")
+        manifest = MANIFEST | {"claude_md_sections": ["Golden rules", "Model and effort"]}
+        claude = CLAUDE.replace("## Knowledge base", "## Model and effort\nTable.\n\n## Knowledge base")
+        self.land(3, "Add a section", {"setup/manifest.json": json.dumps(manifest), "CLAUDE.md": claude})
+        r = self.setup("update")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.read("CLAUDE.md"), "# Project\n\n## Golden rules\n1. One.\n2. Two.\n\n"
+                         "## Model and effort\nTable.\n\n## Mine\nx\n")
+
     def test_golden_rules_section_merge(self):
         self.write(self.target, "CLAUDE.md", "# Project\n\n## Golden rules\n1. One.\n2. Two.\n3. Project's.\n\n## Mine\nx\n")
         self.land(3, "Reword rule one", {"CLAUDE.md": CLAUDE.replace("One.", "One, reworded.")})
@@ -409,56 +406,48 @@ class UpdateTest(SetupCase):
         self.assertEqual(self.read("CLAUDE.md"),
                          "# Project\n\n## Golden rules\n1. One, reworded.\n2. Two.\n3. Project's.\n\n## Mine\nx\n")
 
-    def test_hooks_added_and_removed_and_templates_listed(self):
-        self.land(3, "Hooks", {
-            ".claude/skills/a/assets/hook-settings.json": json.dumps(hooks("PreToolUse", "python3 b_hook.py", "Bash")),
-            ".claude/skills/v/assets/hook-settings.json": json.dumps(hooks("Stop", PLACEHOLDER_STOP, timeout=60)),
-            ".claude/skills/kb/assets/status.md": "status template, changed\n"})
+    def test_templates_changed_are_listed(self):
+        self.land(3, "Template", {".claude/skills/kb/assets/status.md": "status template, changed\n"})
         r = self.setup("update")
-        self.assertEqual(r.returncode, 1)
-        self.assertEqual(set(self.commands()), {"python3 b_hook.py"})
-        self.assertIn("- .claude/settings.json: .claude/skills/v/assets/hook-settings.json changed and has a "
-                      "placeholder", r.stdout)
         self.assertIn(f"  .claude/skills/kb/assets/status.md: git -C {self.src} diff {self.base[:7]} ", r.stdout)
 
-    def test_a_hook_removed_upstream_but_changed_here_is_kept(self):
-        settings = self.settings()
-        settings["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"] = 15
+    def test_a_hook_whose_script_is_removed_goes(self):
+        script = '"$CLAUDE_PROJECT_DIR/.claude/skills/a/scripts/a_hook.py"'
+        own = {"type": "command", "command": "./lint.sh"}
+        settings = {"model": "opus", "hooks": {
+            "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": f"python3 {script}"}, own]}],
+            "Stop": [{"hooks": [{"type": "command", "command": f"python3 {script} npm test"}]}]}}
         self.write(self.target, ".claude/settings.json", json.dumps(settings))
-        self.land(3, "Drop the hook", {".claude/skills/a/assets/hook-settings.json": json.dumps({"hooks": {}})})
+        self.land(3, "Drop the hook", delete=[".claude/skills/a/scripts/a_hook.py"])
         r = self.setup("update")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("hook PreToolUse [Bash]: python3 a_hook.py was removed from the workflow, but the project "
-                      "changed it", r.stdout)
-        self.assertEqual(self.commands()["python3 a_hook.py"]["timeout"], 15)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(json.loads(self.read(".claude/settings.json")),
+                         {"model": "opus", "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [own]}]}})
+        self.assertIn("removed hook Stop: ", r.stdout)
 
-    def test_a_hook_timeout_changed_upstream(self):
-        self.land(3, "Timeout", {".claude/skills/a/assets/hook-settings.json":
-                                 json.dumps(hooks("PreToolUse", "python3 a_hook.py", "Bash", 20))})
+    def test_settings_left_empty_are_deleted(self):
+        hook = {"type": "command", "command": "python3 .claude/skills/a/scripts/a_hook.py"}
+        self.write(self.target, ".claude/settings.json", json.dumps({"hooks": {"Stop": [{"hooks": [hook]}]}}))
+        self.land(3, "Drop the hook", delete=[".claude/skills/a/scripts/a_hook.py"])
         self.assertEqual(self.setup("update").returncode, 0)
-        self.assertEqual(self.commands()["python3 a_hook.py"]["timeout"], 20)
+        self.assertFalse((self.target / ".claude/settings.json").exists())
 
-    def test_a_hook_timeout_changed_upstream_and_here(self):
-        settings = self.settings()
-        settings["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"] = 15
-        self.write(self.target, ".claude/settings.json", json.dumps(settings))
-        self.land(3, "Timeout", {".claude/skills/a/assets/hook-settings.json":
-                                 json.dumps(hooks("PreToolUse", "python3 a_hook.py", "Bash", 20))})
-        r = self.setup("update")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("changed in the workflow and in the project", r.stdout)
-        self.assertEqual(self.commands()["python3 a_hook.py"]["timeout"], 15)
+    def test_a_hook_whose_script_the_project_kept_stays(self):
+        hook = {"type": "command", "command": "python3 .claude/skills/a/scripts/a_hook.py"}
+        self.write(self.target, ".claude/settings.json", json.dumps({"hooks": {"Stop": [{"hooks": [hook]}]}}))
+        self.write(self.target, ".claude/skills/a/scripts/a_hook.py", "print('changed here')\n")
+        self.land(3, "Drop the hook", delete=[".claude/skills/a/scripts/a_hook.py"])
+        self.assertEqual(self.setup("update").returncode, 1)
+        self.assertIn("a_hook.py", self.read(".claude/settings.json"))
 
 
 class StateTableTest(SetupCase):
-    """Every state an item can be in, for files, CLAUDE.md sections and hooks, in one update: the
-    workflow adds, removes or changes it (base, new), and the project has none, the base's, the new
-    one or its own. The rule for each: the project's change is never lost without a needs-you line,
-    a project that had the base gets the new one, and a project that already has the new one gets
-    no line at all."""
+    """Every state an item can be in, for files and CLAUDE.md sections, in one update: the workflow
+    adds, removes or changes it (base, new), and the project has none, the base's, the new one or its
+    own. The rule for each: the project's change is never lost without a needs-you line, a project that
+    had the base gets the new one, and a project that already has the new one gets no line at all."""
 
     CASES = [(b, n, p) for b, n in ((None, "A"), ("A", None), ("A", "B")) for p in (None, "A", "B", "C")]
-    TIMEOUT = {"A": 10, "B": 20, "C": 30}
 
     def names(self, kind):
         return [f"{kind}{i:02d}" for i in range(len(self.CASES))]
@@ -466,23 +455,16 @@ class StateTableTest(SetupCase):
     def claude(self, values):
         return "# Workflow\n\n" + "".join(f"## {name}\n{v}\n\n" for name, v in values if v)
 
-    def asset(self, values):
-        return json.dumps({"hooks": {"Stop": [{"hooks": [
-            {"type": "command", "command": name, "timeout": self.TIMEOUT[v]} for name, v in values if v]}]}})
-
     def side(self, i):
-        """(files, CLAUDE.md, hook asset) of the workflow at the base (i=0) or the new commit (i=1)."""
-        rows = [(case[i], f, s, h) for case, f, s, h in
-                zip(self.CASES, self.names("file"), self.names("sect"), self.names("hook"))]
-        files = {f".claude/skills/m/{f}.md": f"{v}\n" for v, f, _, _ in rows if v}
-        return (files, self.claude([(s, v) for v, _, s, _ in rows]),
-                self.asset([(h, v) for v, _, _, h in rows]))
+        """(files, CLAUDE.md) of the workflow at the base (i=0) or the new commit (i=1)."""
+        rows = [(case[i], f, s) for case, f, s in zip(self.CASES, self.names("file"), self.names("sect"))]
+        files = {f".claude/skills/m/{f}.md": f"{v}\n" for v, f, _ in rows if v}
+        return files, self.claude([(s, v) for v, _, s in rows])
 
     def base_files(self):
-        files, claude, asset = self.side(0)
+        files, claude = self.side(0)
         manifest = MANIFEST | {"claude_md_sections": self.names("sect")}
-        return super().base_files() | files | {"setup/manifest.json": json.dumps(manifest), "CLAUDE.md": claude,
-                                               ".claude/skills/m/assets/hook-settings.json": asset}
+        return super().base_files() | files | {"setup/manifest.json": json.dumps(manifest), "CLAUDE.md": claude}
 
     def test_every_state(self):
         self.assertEqual(self.setup("install").returncode, 0)
@@ -494,24 +476,17 @@ class StateTableTest(SetupCase):
             elif path.exists():
                 path.unlink()
         self.write(self.target, "CLAUDE.md", self.claude(zip(self.names("sect"), projects)))
-        settings = self.settings()
-        settings["hooks"]["Stop"] = json.loads(self.asset(zip(self.names("hook"), projects)))["hooks"]["Stop"]
-        self.write(self.target, ".claude/settings.json", json.dumps(settings))
 
-        files, claude, asset = self.side(1)
+        files, claude = self.side(1)
         gone = [f".claude/skills/m/{f}.md" for (b, n, _), f in zip(self.CASES, self.names("file")) if b and not n]
-        self.land(3, "Every state", files | {"CLAUDE.md": claude, ".claude/skills/m/assets/hook-settings.json": asset},
-                  delete=gone)
+        self.land(3, "Every state", files | {"CLAUDE.md": claude}, delete=gone)
         r = self.setup("update")
         self.assertIn(r.returncode, (0, 1), r.stderr)
         needs = r.stdout.partition("needs you:\n")[2]
-        timeouts = {c: h.get("timeout") for c, h in self.commands().items()}
         sections = dict(re.findall(r"^## (sect\d+)\n(.*)$", self.read("CLAUDE.md"), re.MULTILINE))
-        values = {t: v for v, t in self.TIMEOUT.items()}
-        for (b, n, p), f, s, h in zip(self.CASES, self.names("file"), self.names("sect"), self.names("hook")):
+        for (b, n, p), f, s in zip(self.CASES, self.names("file"), self.names("sect")):
             path = self.target / f".claude/skills/m/{f}.md"
-            found = {f"{f}.md": path.read_text().rstrip("\n") if path.exists() else None,
-                     f"'{s}'": sections.get(s), f"Stop: {h}": values.get(timeouts.get(h))}
+            found = {f"{f}.md": path.read_text().rstrip("\n") if path.exists() else None, f"'{s}'": sections.get(s)}
             for token, have in found.items():
                 with self.subTest(item=token, base=b, new=n, project=p):
                     if p == n:

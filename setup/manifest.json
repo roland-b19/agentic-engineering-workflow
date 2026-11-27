@@ -1,11 +1,10 @@
 {
   "ship": [".claude/skills/**", ".claude/agents/**"],
-  "claude_md_sections": ["Golden rules"],
+  "claude_md_sections": ["Golden rules", "Model and effort"],
   "gitignore": ["!.claude/", ".claude/worktrees/", ".claude/settings.local.json", "CLAUDE.local.md", ".pr-body.md"],
   "templates": [
     ".claude/skills/maintain-kb/assets/*.md",
-    ".claude/skills/merge-branch/references/setup-github.md",
-    ".claude/skills/verify/assets/hook-settings.json"
+    ".claude/skills/merge-branch/references/setup-github.md"
   ],
-  "repo_only": ["CLAUDE.md", "docs/**", "tests/**", "scripts/**", ".github/**", ".claude/settings.json", ".gitignore", ".gitattributes", "setup/**"]
+  "repo_only": ["CLAUDE.md", "docs/**", "tests/**", "scripts/**", ".github/**", ".gitignore", "setup/**"]
 }

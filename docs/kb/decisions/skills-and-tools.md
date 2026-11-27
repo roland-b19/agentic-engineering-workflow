@@ -1,35 +1,15 @@
 ---
 summary: Decisions on skills, subagents, missing tools, data tools, code search and changing decisions.
-last_verified: 2026-11-17
+last_verified: 2026-11-27
 ---
 
 # Decisions: Skills and tools
 
-Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions move to `archive/decisions.md`.
-
-## D-008: Capture repeatable work with `/make-skill`, which first picks the right mechanism (2026-11-16)
-- **Why:** a one-line rule belongs in `CLAUDE.md`, deterministic automation belongs in a hook, and only multi-step procedures become skills. Choosing first keeps context lean.
-- **Rejected:** making every repeated thing a skill.
-- **Status:** active
+Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions.md`. Superseded and obsolete decisions are deleted; the one that replaces a decision names it (D-082).
 
 ## D-015: Skills live in each project's `.claude/skills/`, not in `~/.claude/skills/` (2026-11-16)
 - **Why:** a skill often needs small changes to fit a project, and a project copy can change without affecting other projects. The installer puts the copies in place and updates them (D-069 to D-071); its few-line entry point is the one personal skill (D-069).
 - **Rejected:** personal skills in `~/.claude/skills/`, or linking them to this repo (one project's tweak would change every project).
-- **Status:** active
-
-## D-016: Missing capabilities go through a golden rule plus the find-or-build-tool skill (2026-11-16)
-- **Why:** being blocked must never end a task. Golden rule 3 makes Claude reach for the skill, and the skill makes every search, vetting and build follow the same steps and limits: search freely, install or build only after the user's yes, free only, the user enters every secret, and community tools only after a source review. Built tools live in the project, not in separate repos for now; they can be reused in other projects later.
-- **Rejected:** a rule only (each agent would search and vet differently). A Stop hook that catches "I can't" (brittle text matching, and it costs something every turn).
-- **Status:** active
-
-## D-023: make-skill also captures repeated work as subagents, in each project's `.claude/agents/` (2026-11-16)
-- **Why:** some repeated work is better done in a separate context. make-skill already picks the mechanism (D-008), so subagents are one more row in its table, not a parallel system. A subagent is chosen only when a separate context pays for itself: lots of reading where only the conclusion matters, an independent review, restricted tools, a cheaper model, or parallel work. It must also need no user input once started, because subagents can't ask the user anything. Skills stay the default. When the main session also runs the steps, they live in a skill, and the agent is a thin wrapper that preloads it with `skills:`, so every instruction has one home. The frontmatter rules live in make-skill's `references/subagent.md`; the reasons behind them: an explicit tools list keeps an agent to its job, `model: inherit` avoids a quality drop unless cost is the point, no `memory` keeps project facts in the KB (D-014), and only agents that can't change files skip `CLAUDE.md`, so every agent that edits follows the golden rules. Agents live in each project for the reasons in D-015. The skill keeps its name: it already covers more than skills, and a rename would cost a migration for little gain.
-- **Rejected:** a separate make-agent skill (a second capture flow and one more description in every session). A skill with `context: fork` as the way to run a procedure in isolation (it can set a model, but its `allowed-tools` only pre-approves tools and restricts none, and it runs in the background by default). Two ways side by side would break golden rule 1. Always loading `CLAUDE.md` into read-only agents (it costs the rules and the KB index on every run, and they change nothing those rules guard). Renaming make-skill to capture-work (a migration across the KB for a better name only).
-- **Status:** active
-
-## D-031: Data tools are per project, read-only, and used only when needed (2026-11-16)
-- **Why:** MCP servers and CLIs for logs, databases, analytics and Slack can flood the context (D-004) and touch production data. find-or-build-tool already finds and installs them; it now also makes data access read-only, connects only the servers a project uses, and records usage rules on the project's conventions page: use only when needed, small results, large reads in a subagent (D-023).
-- **Rejected:** a separate skill for data tools (it would duplicate find-or-build-tool). Servers connected globally for every project (their tools cost context everywhere). Rules in `CLAUDE.md` (they matter only in projects that have data tools, D-012).
 - **Status:** active
 
 ## D-032: Skills point to their own files by repo path (2026-11-16)
@@ -48,6 +28,11 @@ Newest at the bottom. Entry format: `.claude/skills/maintain-kb/assets/decisions
 - **Status:** active
 
 ## D-075: Decisions and patterns change through golden rules 1 and 5 and maintain-kb's Update; there is no change-decision skill (2026-11-17)
-- **Why:** the user found the skill not needed: golden rule 5 already asks the user's OK before a rule or convention changes, maintain-kb's Update supersedes and archives the old decision, golden rule 1 migrates every usage in the same change, and audit-project catches leftovers at a milestone. The skill was a second path over the same rules, and its description loaded in every session.
+- **Why:** the user found the skill not needed: golden rule 5 already asks the user's OK before a rule or convention changes, maintain-kb's Update supersedes and deletes the old decision, golden rule 1 migrates every usage in the same change, and golden rule 2 removes what a change leaves unused. The skill was a second path over the same rules, and its description loaded in every session.
 - **Rejected:** keeping the change-decision skill (D-040; the user's choice).
+- **Status:** active
+
+## D-077: Each subagent and new session runs on the model and effort its task needs, from a table in `CLAUDE.md` (2026-11-27)
+- **Why:** subagents and sessions took the main session's model (Opus) and effort, so a file search cost as much as a design decision. The user wants speed and less usage without losing quality. The workflow runs on a Claude subscription, not the API, and every subagent draws on the same account limits; a smaller model uses less of them (API prices: Sonnet about half of Opus, Haiku about a fortieth). A short "Model and effort" table in `CLAUDE.md`, shipped to every project, maps kinds of task to Haiku, Sonnet or Opus at low, medium or high effort. Being in `CLAUDE.md` is also what allows the Agent tool's `effort`, which Claude sets only when `CLAUDE.md` or a skill asks. Our own agents pin `model` and `effort` in their frontmatter; skills name both at each call of a built-in agent (Explore, general-purpose) and each `start_session`. Effort must be set whenever the model differs from the caller's, because it carries over only on the same model. A new session can't go above its caller's model or effort, so when the table asks for more, it runs at the caller's level and Claude says so. Rules: agents that write code use at least Sonnet; an independent review never runs on Haiku; a wrong or failed result is retried once on the next model at the same effort (Haiku, Sonnet, Opus), and after Opus the user decides. The main session's model stays the user's choice; `setup/README.md` recommends Opus at high effort.
+- **Rejected:** `model: inherit` everywhere (D-023; every search ran on Opus). A `CLAUDE_CODE_SUBAGENT_MODEL` setting as a safety net (a second way, and one more thing for the installer to set). A pick-model skill (it would have to trigger before every Agent call, and skill triggers are unreliable). A project `Explore` agent that overrides the built-in one (it would replace the built-in's tuned prompt). Fable, and the xhigh and max efforts (the user's choice: not used). The workflow choosing the main session's model (the user picks it per session).
 - **Status:** active

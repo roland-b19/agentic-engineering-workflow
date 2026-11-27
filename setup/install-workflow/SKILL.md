@@ -1,6 +1,6 @@
 ---
 name: install-workflow
-description: Installs the agentic engineering workflow (skills, hooks, golden rules and knowledge base) into the current project, or updates an installed one to the latest version. Use when the user says "install the workflow", "set up the workflow in this project" or "update the workflow".
+description: Installs the agentic engineering workflow (skills, golden rules, model choice and knowledge base) into the current project, or updates an installed one to the latest version. Use when the user says "install the workflow", "set up the workflow in this project" or "update the workflow".
 ---
 
 # Install or update the workflow
