@@ -23,7 +23,7 @@ The install-workflow personal skill follows this page from a fresh clone of the 
 
 ## Update
 1. Run Install step 1's checks, then work in a worktree (EnterWorktree), unless the session is already in one.
-2. Run `setup.py update`. If it prints `up to date`, tell the user, leave the worktree (ExitWorktree with `remove`) and stop. It prints a changelog: the titles of the workflow's pull requests that changed what ships, and the decisions added or superseded. Show the user that changelog. Its decision IDs are the workflow repo's, so never write them into the project's KB.
+2. Run `setup.py update`. If it prints `up to date`, tell the user, leave the worktree (ExitWorktree with `remove`) and stop. It prints a changelog: the titles of the workflow's pull requests that changed what ships, and the decisions added or removed. Show the user that changelog. Its decision IDs are the workflow repo's, so never write them into the project's KB.
 3. Then the script merges each shipped file three ways: the version installed before, the new one, and the project's copy. It keeps the project's own changes. Settle each `needs you:` item with the user:
    - A file with conflict markers: resolve them.
    - A file the workflow removed or added where the project has its own: keep it or drop it.

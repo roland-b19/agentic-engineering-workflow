@@ -7,10 +7,11 @@ Usage:
 
 <clone> is a clone of the workflow repo; <target> is the project's top folder, a git repo.
 Everything it installs comes from the clone's commits through git, never its working folder, so local
-files (such as __pycache__) stay out; only its helper module kb_check loads from the folder. What ships is in setup/manifest.json at that commit.
+files (such as __pycache__) stay out; only its helper module kb_check loads from the folder.
+What ships is in setup/manifest.json at that commit.
 
-install copies the shipped files, the CLAUDE.md sections and the .gitignore lines, and records the clone's repo and commit in
-<target>/.claude/workflow.json. It never overwrites a project file that differs.
+install copies the shipped files, the CLAUDE.md sections and the .gitignore lines, and records the
+clone's repo and commit in <target>/.claude/workflow.json. It never overwrites a project file that differs.
 update merges the changes between the recorded commit (base) and the clone's HEAD (new) three ways,
 keeping the project's own changes, and prints a changelog: the PR titles of the merges that changed
 shipped files or CLAUDE.md sections, and the decisions added and removed. It also removes from

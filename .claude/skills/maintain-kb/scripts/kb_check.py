@@ -7,8 +7,8 @@ Exit code 1 if there are errors.
 Checks: INDEX exists and is under its line cap; every page is reachable from
 INDEX; no broken relative links; pages have summary/last_verified frontmatter;
 pages over the size cap (errors); stale last_verified; covered code committed after
-last_verified (git); a decision number used twice; leftover merge conflict markers; template placeholders such as
-<Title> left in a page's prose; pages under plans/ pass the plan checks of the
+last_verified (git); a decision number used twice; leftover merge conflict
+markers; template placeholders such as <Title> left in a page's prose; pages under plans/ pass the plan checks of the
 plan-feature skill (its scripts/check_plan.py).
 """
 import argparse
