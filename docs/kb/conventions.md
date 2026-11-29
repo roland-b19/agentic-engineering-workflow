@@ -1,6 +1,6 @@
 ---
 summary: How the user and Claude work together on this project, and design principles for workflow pieces.
-last_verified: 2026-11-27
+last_verified: 2026-11-29
 ---
 
 # Conventions
@@ -25,7 +25,7 @@ Golden rule 1 applies to this repo too. Follow these, and change one only throug
 - **Planning a feature:** the plan-feature skill; the review-plan agent runs only when the user asks (D-043, D-044, D-047, D-081).
 - **Changing a decision or pattern:** the user's OK first (golden rule 5), then maintain-kb Update supersedes the old decision and the same change migrates every usage (golden rule 1) (D-075).
 - **New skill or subagent:** the skill-creator skill, into `.claude/skills/<name>/` or `.claude/agents/<name>.md`; a subagent sets `model` and `effort` in its frontmatter (D-015, D-077, D-078).
-- **Model and effort:** every subagent and new session gets them from the table in `CLAUDE.md` (D-077).
+- **Model and effort:** every subagent and new session gets them from the table in `CLAUDE.md`, agents launched by skills included; a session does only its model's work itself and gives the other steps to subagents (D-077, D-083).
 - **KB changes:** follow the maintain-kb rules: Update right after each change that alters a fact (golden rule 5), Init to build a KB, Lint to clean one up, and a fix right away when a page contradicts the code.
 - **Mechanical steps:** a Python 3 script with only the standard library, in the skill's `scripts/` folder. Skills point to their own files by repo path (D-032) and name no project decisions (D-037). Two exceptions: the one check command lives where merge-branch's `references/setup-github.md` puts it, here `scripts/check.py`; and the installer, `setup/setup.py`, belongs to no skill, since a project has nothing installed before it runs (D-069).
 - **Finding code:** plain search (Grep, Glob, reads) for ideas and areas, starting from the KB architecture page. Where a language server plugin is installed, use the LSP tool only when an exact location is needed: a definition, every caller or reference before changing or removing something, or the exact line to edit; never to browse. Its automatic error reports stay on. No stored code indexes (D-041).
