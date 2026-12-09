@@ -15,9 +15,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      # The checks use only the standard library; the installer promises Python 3.9 or later.
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.9"
+      # The checks use only the standard library and the runner's python3.
       - run: python3 scripts/check.py
   # CI runs only the fast checks; end-to-end tests run locally at a feature's end (the verify skill).
