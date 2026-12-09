@@ -31,6 +31,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import traceback
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1] / ".claude/skills"
@@ -131,7 +132,7 @@ class Run:
         """The file's bytes with LF line endings, or None."""
         p = self.path(rel)
         data = p.read_bytes() if p.is_file() else None
-        if data and data.count(b"\r\n") == data.count(b"\n"):
+        if data and data.count(b"\r\n") > 0 and data.count(b"\r\n") == data.count(b"\n"):
             self.crlf.add(rel)
             data = data.replace(b"\r\n", b"\n")
         return data
@@ -537,8 +538,8 @@ def main(argv=None):
     except SetupError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
-    except Exception as e:  # exit 1 is only for the needs-you list
-        print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
+    except Exception:  # exit 1 is only for the needs-you list; the traceback shows where a bug happened
+        traceback.print_exc()
         return 2
 
 

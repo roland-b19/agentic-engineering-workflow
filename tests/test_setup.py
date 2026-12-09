@@ -228,6 +228,11 @@ class InstallTest(SetupCase):
         self.setup("install")
         self.assertEqual(self.read(".gitignore"), "node_modules\n!.claude/\n.claude/worktrees/\n")
 
+    def test_a_one_line_file_without_a_newline_is_not_converted_to_crlf(self):
+        self.write(self.target, ".gitignore", "node_modules")
+        self.setup("install")
+        self.assertNotIn("\r", self.read(".gitignore"))
+
     def test_the_clones_working_folder_is_ignored(self):
         self.write(self.src, ".claude/skills/a/SKILL.md", "uncommitted change\n")
         self.write(self.src, ".claude/skills/a/extra.md", "untracked\n")
@@ -382,7 +387,8 @@ class UpdateTest(SetupCase):
         self.write(self.target, ".claude/workflow.json", "[]")
         r = self.setup("update")
         self.assertEqual(r.returncode, 2)
-        self.assertIn("error: AttributeError: ", r.stderr)
+        self.assertIn("Traceback (most recent call last)", r.stderr)
+        self.assertIn("AttributeError: ", r.stderr)
 
     def test_the_changelog_lists_prs_that_touch_non_ascii_paths(self):
         self.land(3, "Umlaut", {".claude/skills/a/\u00fcber.md": "x\n"})
