@@ -3,7 +3,7 @@
 A portable, project-agnostic agentic engineering workflow for Claude Code: rules, skills and a knowledge base that Claude follows automatically, end to end, in any coding project.
 
 ## Current state
-Foundation phase, cut to its core (D-078): the knowledge base (maintain-kb), planning (plan-feature, D-043, D-044, D-047, D-081), testing (verify, D-079), PRs and CI (merge-branch, D-029, D-051) with one `/code-review medium` before each PR (D-080), live code search with language servers (D-041), and a model and effort for each subagent and new session from the table in `CLAUDE.md`, with sessions handing other models' work to subagents (D-077, D-083). Settled: unattended runs use auto mode and the user's word (D-049). Built and installed in one real project, update not yet tried there: the installer, a personal skill that installs and updates the workflow in other projects from this repo (D-069 to D-071). Details: [status](status.md).
+Foundation phase, cut to its core: the knowledge base, planning, testing, PRs and CI, and a model and effort for each subagent and session. Built and installed in one real project, update not yet tried there; details in [status](status.md).
 
 ## Pages
 - [domain](domain.md) — what the workflow is and for whom, plus the Claude Code behaviour every design depends on

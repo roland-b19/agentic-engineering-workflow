@@ -1,5 +1,6 @@
 """Tests for the workflow installer (setup/setup.py) and the manifest it reads (setup/manifest.json)."""
 import ast
+import datetime
 import json
 import os
 import re
@@ -173,14 +174,20 @@ class InstallTest(SetupCase):
         self.assertEqual(record["source"], "https://github.com/someone/workflow.git")
         self.assertEqual(record["commit"], self.base)
 
-    def test_a_second_run_changes_nothing(self):
+    def test_install_on_an_installed_project_is_refused(self):
         self.setup("install")
         before = self.snapshot()
         r = self.setup("install")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("already installed here", r.stderr)
         self.assertEqual(self.snapshot(), before)
-        self.assertNotIn("copied", r.stdout)
-        self.assertNotIn("added", r.stdout)
+
+    def test_a_file_that_is_not_utf8_stops_before_any_copy(self):
+        (self.target / "CLAUDE.md").write_bytes(b"caf\xe9\n")
+        r = self.setup("install")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("CLAUDE.md is not UTF-8", r.stderr)
+        self.assertFalse((self.target / ".claude").exists())
 
     def test_the_section_goes_before_the_first_section(self):
         cases = {  # the project's CLAUDE.md -> after install
@@ -192,6 +199,7 @@ class InstallTest(SetupCase):
         for before, after in cases.items():
             with self.subTest(before=before):
                 self.write(self.target, "CLAUDE.md", before)
+                (self.target / ".claude/workflow.json").unlink(missing_ok=True)  # each case installs afresh
                 self.setup("install")
                 self.assertEqual(self.read("CLAUDE.md"), after)
 
@@ -341,13 +349,60 @@ class UpdateTest(SetupCase):
         self.assertEqual(self.setup("update").returncode, 0)
         self.assertEqual(self.read(".claude/skills/a/SKILL.md"), "mine\n")
 
-    def test_a_project_deleted_file_stays_deleted_with_exit_0(self):
-        (self.target / ".claude/skills/a/SKILL.md").unlink()
-        self.land(3, "Change a", {".claude/skills/a/SKILL.md": "a2\n"})
+    def test_crlf_files_update_cleanly_and_keep_their_endings(self):
+        (self.target / ".claude/skills/a/SKILL.md").write_bytes(b"a\r\n")
+        (self.target / "CLAUDE.md").write_bytes(b"# Project\r\n\r\n## Golden rules\r\n1. One.\r\n2. Two.\r\n")
+        self.land(3, "Change both", {".claude/skills/a/SKILL.md": "a2\n", "CLAUDE.md": CLAUDE.replace("One.", "One, new.")})
         r = self.setup("update")
-        self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertIn("kept deleted .claude/skills/a/SKILL.md", r.stdout)
-        self.assertFalse((self.target / ".claude/skills/a/SKILL.md").exists())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((self.target / ".claude/skills/a/SKILL.md").read_bytes(), b"a2\r\n")
+        self.assertEqual((self.target / "CLAUDE.md").read_bytes(),
+                         b"# Project\r\n\r\n## Golden rules\r\n1. One, new.\r\n2. Two.\r\n")
+
+    def test_mixed_line_endings_are_not_flipped_to_crlf(self):
+        mine = RULES.replace("line 1\n", "line 1, project\n").replace("line 1, project\n", "line 1, project\r\n")
+        (self.target / ".claude/skills/a/rules.md").write_bytes(mine.encode())
+        self.land(3, "Change rules", {".claude/skills/a/rules.md": RULES.replace("line 9\n", "line 9, upstream\n")})
+        r = self.setup("update")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((self.target / ".claude/skills/a/rules.md").read_bytes(),
+                         mine.replace("line 9\n", "line 9, upstream\n").encode())
+
+    def test_update_refuses_a_clone_that_lacks_the_installed_commit(self):
+        self.git(self.src, "switch", "-q", "-c", "side")
+        self.write(self.src, ".claude/skills/a/side.md", "side\n")
+        side = self.commit(self.src, "side")
+        self.git(self.src, "switch", "-q", "main")
+        self.write(self.target, ".claude/workflow.json", json.dumps({"commit": side}))
+        r = self.setup("update")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("HEAD does not contain the installed commit", r.stderr)
+
+    def test_an_unexpected_error_exits_2(self):
+        self.write(self.target, ".claude/workflow.json", "[]")
+        r = self.setup("update")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("error: AttributeError: ", r.stderr)
+
+    def test_the_changelog_lists_prs_that_touch_non_ascii_paths(self):
+        self.land(3, "Umlaut", {".claude/skills/a/\u00fcber.md": "x\n"})
+        r = self.setup("update")
+        self.assertIn("  PR #3: Umlaut\n", r.stdout)
+
+    def test_update_keeps_the_installed_date_and_a_new_gitignore_line_is_added(self):
+        self.write(self.target, ".claude/workflow.json",
+                   json.dumps(json.loads(self.read(".claude/workflow.json")) | {"installed": "2020-01-01"}))
+        manifest = MANIFEST | {"gitignore": MANIFEST["gitignore"] + [".extra"]}
+        self.land(3, "Ignore one more", {"setup/manifest.json": json.dumps(manifest)})
+        r = self.setup("update")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("(no pull requests changed shipped files)", r.stdout)
+        self.assertIn("added to .gitignore: .extra", r.stdout)
+        self.assertTrue(self.read(".gitignore").endswith("\n.extra\n"))
+        record = json.loads(self.read(".claude/workflow.json"))
+        self.assertEqual(record["installed"], "2020-01-01")
+        self.assertEqual(record["updated"], datetime.date.today().isoformat())
+        self.assertEqual(record["commit"], self.git(self.src, "rev-parse", "HEAD").strip())
 
     def test_a_mode_change_upstream(self):
         (self.src / ".claude/skills/a/scripts/a_hook.py").chmod(0o644)
@@ -367,6 +422,7 @@ class UpdateTest(SetupCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("made .claude/skills/a/new.md not executable", r.stdout)
         self.assertNotIn("a_hook.py", r.stdout)  # unchanged upstream: the project's bit stays
+        (self.target / ".claude/workflow.json").unlink()
         r = self.setup("install")
         self.assertIn("made .claude/skills/a/scripts/a_hook.py executable", r.stdout)
         self.assertTrue(os.access(hook, os.X_OK))
@@ -379,14 +435,6 @@ class UpdateTest(SetupCase):
         self.assertIn("  PR #3: Change the golden rules\n", r.stdout)
         self.assertIn("removed the CLAUDE.md 'Golden rules' section (removed from the workflow)", r.stdout)
         self.assertNotIn("## Golden rules", self.read("CLAUDE.md"))
-
-    def test_a_section_removed_upstream_and_here(self):
-        self.write(self.target, "CLAUDE.md", "# Project\n")
-        self.land(3, "Drop the golden rules", {"CLAUDE.md": "# Workflow\n\n## Knowledge base\nKB.\n"})
-        r = self.setup("update")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertNotIn("kept deleted", r.stdout)
-        self.assertEqual(self.read("CLAUDE.md"), "# Project\n")
 
     def test_a_new_section_goes_after_the_one_before_it(self):
         self.write(self.target, "CLAUDE.md", "# Project\n\n## Golden rules\n1. One.\n2. Two.\n\n## Mine\nx\n")
@@ -495,6 +543,10 @@ class StateTableTest(SetupCase):
                     elif p == b:
                         self.assertEqual(have, n)
                         self.assertNotIn(token, needs)
+                    elif p is None:  # the project deleted it, the workflow changed it: stays deleted, said so
+                        self.assertIsNone(have)
+                        self.assertNotIn(token, needs)
+                        self.assertRegex(r.stdout, rf"kept deleted .*{re.escape(token)}")
                     else:
                         self.assertTrue(have == p or token in needs, f"{token} is {have!r} with no needs-you line")
 

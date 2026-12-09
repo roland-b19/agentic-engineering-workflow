@@ -1,6 +1,6 @@
 ---
 summary: What the workflow product is and who it serves, plus the Claude Code behaviour every design here depends on.
-last_verified: 2026-11-27
+last_verified: 2026-12-09
 ---
 
 # Product and domain
@@ -19,7 +19,7 @@ These facts constrain every design choice. Re-check them when Claude Code update
 - **Testing features** (docs checked 2026-11-16):
   - Bundled `/run` launches and drives the app, and bundled `/verify` runs the app to confirm a change, without falling back to tests. A project skill named `verify` at the repo root replaces the bundled one.
   - When a session starts with a project skill named `verify` or `simplify`, Claude is told to run it before each commit, except for changes to docs or tests only (v2.1.286+). The bundled skills don't count.
-  - The desktop Preview pane's auto-verify is on by default: after each edit Claude screenshots and clicks through the app. `"autoVerify": false` at the top level of `.claude/launch.json` turns it off for a project.
+  - The desktop Preview pane's auto-verify matters only in a project with `.claude/launch.json`, where it is on by default: after each edit Claude screenshots and clicks through the app. `"autoVerify": false` at the top level of that file turns it off. A project without the file needs nothing.
   - Claude in Chrome loads its tools in every session when enabled by default, which costs context. The iOS Simulator pane is a desktop-app beta on macOS (Xcode required).
 - **Language servers (LSP)** (docs checked 2026-11-16):
   - Claude Code has a read-only `LSP` tool, used on demand: go to definition, find references, hover (type info), document and workspace symbols, implementations, call hierarchy. It reads the live code, so it is never stale.
