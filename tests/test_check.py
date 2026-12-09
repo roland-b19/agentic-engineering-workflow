@@ -51,6 +51,14 @@ class CheckCommandTest(unittest.TestCase):
         self.assertNotIn("check failed: kb_check", r.stdout)
         self.assertIn("2 of 3 passed", r.stdout)
 
+    def test_a_passing_check_still_shows_its_warn_lines(self):
+        self.write("tests/test_stub.py", PASSING_TEST)
+        self.write(KB_CHECK, "print('WARN: page is stale')\nprint('fine')\n")
+        r = self.run_script()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("WARN: page is stale\n", r.stdout)
+        self.assertNotIn("fine", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

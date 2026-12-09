@@ -5,7 +5,8 @@ Agents run it before a change is done, and CI runs it on every pull request
 (.github/workflows/checks.yml). Each test file and the KB check run as their own
 process, all at once, so the run takes as long as the slowest one. Every check runs,
 even after a failure, so one run shows every problem: a failing check's output is
-printed, in a fixed order. Exit code 1 if any check fails.
+printed, in a fixed order; a passing check's lines that begin with WARN are printed too.
+Exit code 1 if any check fails.
 """
 import subprocess
 import sys
@@ -34,6 +35,8 @@ if __name__ == "__main__":
     for (name, _), r in zip(todo, results):
         if r.returncode != 0:
             print(f"--- {name}\n{r.stdout}{r.stderr}", end="" if (r.stdout + r.stderr).endswith("\n") else "\n")
+        else:
+            print("".join(f"{line}\n" for line in r.stdout.splitlines() if line.startswith("WARN")), end="")
     for name in failed:
         print(f"check failed: {name}")
     print(f"check: {len(todo) - len(failed)} of {len(todo)} passed")

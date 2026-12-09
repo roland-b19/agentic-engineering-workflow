@@ -5,7 +5,7 @@ How to put this workflow into another project and keep it current. This page is 
 ## Once per machine
 1. `gh auth login`, with an account that can read this private repo.
 2. Python 3.9 or later on the PATH as `python3`.
-3. Copy the personal skill: `mkdir -p ~/.claude/skills/install-workflow && cp setup/install-workflow/SKILL.md ~/.claude/skills/install-workflow/`. Later changes to it reach you on their own: each run compares your copy with the repo's and offers to update it.
+3. Copy the personal skill: `mkdir -p ~/.claude/skills/install-workflow && cp setup/install-workflow/SKILL.md ~/.claude/skills/install-workflow/`. Later changes reach you on their own: each run offers to update your copy (SETUP.md, Start step).
 
 ## Install in a project
 1. The project is a git repo on GitHub with at least one commit pushed (for a new repo, tick "Add a README" when creating it).

@@ -8,25 +8,30 @@ Usage:
 <clone> is a clone of the workflow repo; <target> is the project's top folder, a git repo.
 Everything it installs comes from the clone's commits through git, never its working folder, so local
 files (such as __pycache__) stay out; only its helper module kb_check loads from the folder.
-What ships is in setup/manifest.json at that commit.
+What ships is in setup/manifest.json at that commit. A project file whose every line ends in CRLF is
+compared and merged as LF, then written back with CRLF; a file with mixed endings is merged as it is.
 
 install copies the shipped files, the CLAUDE.md sections and the .gitignore lines, and records the
-clone's repo and commit in <target>/.claude/workflow.json. It never overwrites a project file that differs.
-update merges the changes between the recorded commit (base) and the clone's HEAD (new) three ways,
+clone's repo and commit in <target>/.claude/workflow.json. It never overwrites a project file that differs,
+and refuses a project where the workflow is already installed (use update). It reads CLAUDE.md and
+.gitignore before it copies anything, so a file that is not UTF-8 stops it before any change.
+update refuses a clone whose HEAD does not contain the recorded commit. It merges the changes between the recorded commit (base) and the clone's HEAD (new) three ways,
 keeping the project's own changes, and prints a changelog: the PR titles of the merges that changed
 shipped files or CLAUDE.md sections, and the decisions added and removed. It also removes from
 .claude/settings.json every hook whose script the update deleted, so no hook points at a missing file.
 
 Prints one line per action, then a `needs you:` list of what the agent must settle with the user.
-Exit code 0 when that list is empty, 1 when it is not, 2 on an error.
+Exit code 0 when that list is empty, 1 when it is not, 2 on an error (`error: ...` on stderr).
 """
 import argparse
 import datetime
 import json
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
+import traceback
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1] / ".claude/skills"
@@ -45,25 +50,11 @@ class SetupError(Exception):
 
 
 def glob_pattern(glob):
-    """A compiled regex for a manifest glob: `**/` matches zero or more folders, a trailing `**`
-    matches everything below, and `*` and `?` never match `/`."""
-    out, i = [], 0
-    while i < len(glob):
-        if glob.startswith("**/", i):
-            out.append("(?:.*/)?")
-            i += 3
-        elif glob.startswith("**", i):
-            out.append(".*")
-            i += 2
-        elif glob[i] == "*":
-            out.append("[^/]*")
-            i += 1
-        elif glob[i] == "?":
-            out.append("[^/]")
-            i += 1
-        else:
-            out.append(re.escape(glob[i]))
-            i += 1
+    """A compiled regex for a manifest glob: `**` matches everything, including `/`, and `*` never
+    matches `/`."""
+    out = []
+    for part in re.split(r"(\*\*|\*)", glob):
+        out.append(".*" if part == "**" else "[^/]*" if part == "*" else re.escape(part))
     return re.compile("".join(out) + r"\Z")
 
 
@@ -117,6 +108,7 @@ class Run:
     def __init__(self, target):
         self.target = target
         self.needs = []
+        self.crlf = set()  # the paths read with CRLF line endings, written back with them
 
     def did(self, line):
         print(line)
@@ -137,13 +129,26 @@ class Run:
         return p
 
     def read(self, rel):
+        """The file's bytes with LF line endings, or None."""
         p = self.path(rel)
-        return p.read_bytes() if p.is_file() else None
+        data = p.read_bytes() if p.is_file() else None
+        if data and data.count(b"\r\n") > 0 and data.count(b"\r\n") == data.count(b"\n"):
+            self.crlf.add(rel)
+            data = data.replace(b"\r\n", b"\n")
+        return data
+
+    def text(self, rel):
+        data = self.read(rel)
+        try:
+            return None if data is None else data.decode()
+        except UnicodeDecodeError:
+            raise SetupError(f"{rel} is not UTF-8 text; convert it and retry")
 
     def write(self, rel, data, executable=False):
         p = self.path(rel)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(data if isinstance(data, bytes) else data.encode())
+        data = data if isinstance(data, bytes) else data.encode()
+        p.write_bytes(data.replace(b"\n", b"\r\n") if rel in self.crlf else data)
         if executable:
             self.set_executable(rel, True)
 
@@ -230,8 +235,7 @@ def put_section(text, heading, block, after=None):
 
 # ---- shared steps ----
 
-def append_gitignore(run, lines):
-    current = (run.read(".gitignore") or b"").decode()
+def append_gitignore(run, current, lines):
     have = {line.strip() for line in current.split("\n")}
     missing = [line for line in lines if line not in have]
     if missing:
@@ -269,7 +273,11 @@ def check_repos(clone, target):
 
 def install(clone, target):
     run = Run(target)
+    if run.read(RECORD) is not None:
+        raise SetupError(f"the workflow is already installed here ({RECORD} exists); run update")
     new = Source(clone, check_repos(clone, target))
+    claude_md = original = run.text("CLAUDE.md") or None  # read before any copy: a bad file stops it all
+    gitignore = run.text(".gitignore") or ""
     for path in sorted(new.ships):
         data, have = new.read(path), run.read(path)
         if have is None:
@@ -280,7 +288,6 @@ def install(clone, target):
         else:
             run.match_mode(path, new.executable(path))
 
-    claude_md = original = (run.read("CLAUDE.md") or b"").decode() or None
     source_md = new.text("CLAUDE.md")
     heads = new.manifest["claude_md_sections"]
     for i, heading in enumerate(heads):
@@ -296,9 +303,8 @@ def install(clone, target):
     if claude_md != original:
         run.write("CLAUDE.md", claude_md)
 
-    append_gitignore(run, new.manifest["gitignore"])
-    record = run.read(RECORD)
-    write_record(run, clone, new.commit, json.loads(record) if record else None)
+    append_gitignore(run, gitignore, new.manifest["gitignore"])
+    write_record(run, clone, new.commit)
     return run.finish()
 
 
@@ -392,15 +398,20 @@ def changelog(clone, base, new, shipped):
     headings = set(base.manifest["claude_md_sections"]) | set(new.manifest["claude_md_sections"])
     out = git(clone, "log", "--first-parent", "--merges", "--reverse", "--format=%H%x00%s%x00%b%x1e",
               f"{base.commit}..{new.commit}").stdout
+    shown = False
     for record in filter(None, (r.strip("\n") for r in out.split("\x1e"))):
         sha, subject, body = record.split("\0")
-        touched = git(clone, "diff-tree", "-r", "--name-only", "--no-commit-id", f"{sha}^1", sha).stdout.split("\n")
+        touched = git(clone, "diff-tree", "-r", "-z", "--name-only", "--no-commit-id",
+                    f"{sha}^1", sha).stdout.split("\0")
         if not any(p in shipped for p in touched) and not (
                 "CLAUDE.md" in touched and sections_changed(clone, sha, headings)):
             continue
         number = re.search(r"#(\d+)", subject)
         title = next((line.strip() for line in body.split("\n") if line.strip()), subject)
         print(f"  {f'PR #{number.group(1)}' if number else sha[:7]}: {title}")
+        shown = True
+    if not shown:
+        print("  (no pull requests changed shipped files)")
     old, now = decisions(base), decisions(new)
     added = [(d, h) for d, h in now.items() if d not in old]
     gone = [(d, h) for d, h in old.items() if d not in now]
@@ -421,9 +432,13 @@ def update(clone, target):
     base_sha = git(clone, "rev-parse", "--verify", "-q", f"{record.get('commit')}^{{commit}}", check=False)
     if base_sha.returncode != 0:
         raise SetupError(f"the clone has no commit {record.get('commit')}: use a full clone of {record.get('source')}")
+    if git(clone, "merge-base", "--is-ancestor", base_sha.stdout.strip(), head, check=False).returncode != 0:
+        raise SetupError("the clone's HEAD does not contain the installed commit; update the clone and retry")
     if base_sha.stdout.strip() == head:
         print("up to date")
         return 0
+    claude_md = original = run.text("CLAUDE.md") or None  # read before any change: a bad file stops it all
+    gitignore = run.text(".gitignore") or ""
     new = Source(clone, head)
     base = Source(clone, base_sha.stdout.strip())
     changelog(clone, base, new, base.ships | new.ships)
@@ -461,7 +476,6 @@ def update(clone, target):
             else:
                 run.need(f"{path}: removed from the workflow, but the project changed it; keep or delete it")
 
-    claude_md = original = (run.read("CLAUDE.md") or b"").decode() or None
     base_md, new_md = base.text("CLAUDE.md"), new.text("CLAUDE.md")
     base_heads, new_heads = base.manifest["claude_md_sections"], new.manifest["claude_md_sections"]
     for heading in dict.fromkeys(base_heads + new_heads):  # a section that stops shipping is removed, as a file is
@@ -505,9 +519,9 @@ def update(clone, target):
     if changed:
         print("templates changed (apply what fits to the project's files made from them):")
         for p in changed:
-            print(f"  {p}: git -C {clone} diff {base.commit[:7]} {new.commit[:7]} -- {p}")
+            print(f"  {p}: git -C {shlex.quote(str(clone))} diff {base.commit[:7]} {new.commit[:7]} -- {shlex.quote(p)}")
 
-    append_gitignore(run, new.manifest["gitignore"])
+    append_gitignore(run, gitignore, new.manifest["gitignore"])
     write_record(run, clone, new.commit, record)
     return run.finish()
 
@@ -521,8 +535,11 @@ def main(argv=None):
     clone, target = args.clone.resolve(), args.target.resolve()
     try:
         return (install if args.mode == "install" else update)(clone, target)
-    except (SetupError, OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
+    except SetupError as e:
         print(f"error: {e}", file=sys.stderr)
+        return 2
+    except Exception:  # exit 1 is only for the needs-you list; the traceback shows where a bug happened
+        traceback.print_exc()
         return 2
 
 
