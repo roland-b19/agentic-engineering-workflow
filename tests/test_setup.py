@@ -465,35 +465,6 @@ class UpdateTest(SetupCase):
         r = self.setup("update")
         self.assertIn(f"  .claude/skills/kb/assets/status.md: git -C {self.src} diff {self.base[:7]} ", r.stdout)
 
-    def test_a_hook_whose_script_is_removed_goes(self):
-        script = '"$CLAUDE_PROJECT_DIR/.claude/skills/a/scripts/a_hook.py"'
-        own = {"type": "command", "command": "./lint.sh"}
-        settings = {"model": "opus", "hooks": {
-            "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": f"python3 {script}"}, own]}],
-            "Stop": [{"hooks": [{"type": "command", "command": f"python3 {script} npm test"}]}]}}
-        self.write(self.target, ".claude/settings.json", json.dumps(settings))
-        self.land(3, "Drop the hook", delete=[".claude/skills/a/scripts/a_hook.py"])
-        r = self.setup("update")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(json.loads(self.read(".claude/settings.json")),
-                         {"model": "opus", "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [own]}]}})
-        self.assertIn("removed hook Stop: ", r.stdout)
-
-    def test_settings_left_empty_are_deleted(self):
-        hook = {"type": "command", "command": "python3 .claude/skills/a/scripts/a_hook.py"}
-        self.write(self.target, ".claude/settings.json", json.dumps({"hooks": {"Stop": [{"hooks": [hook]}]}}))
-        self.land(3, "Drop the hook", delete=[".claude/skills/a/scripts/a_hook.py"])
-        self.assertEqual(self.setup("update").returncode, 0)
-        self.assertFalse((self.target / ".claude/settings.json").exists())
-
-    def test_a_hook_whose_script_the_project_kept_stays(self):
-        hook = {"type": "command", "command": "python3 .claude/skills/a/scripts/a_hook.py"}
-        self.write(self.target, ".claude/settings.json", json.dumps({"hooks": {"Stop": [{"hooks": [hook]}]}}))
-        self.write(self.target, ".claude/skills/a/scripts/a_hook.py", "print('changed here')\n")
-        self.land(3, "Drop the hook", delete=[".claude/skills/a/scripts/a_hook.py"])
-        self.assertEqual(self.setup("update").returncode, 1)
-        self.assertIn("a_hook.py", self.read(".claude/settings.json"))
-
 
 class StateTableTest(SetupCase):
     """Every state an item can be in, for files and CLAUDE.md sections, in one update: the workflow

@@ -17,8 +17,7 @@ and refuses a project where the workflow is already installed (use update). It r
 .gitignore before it copies anything, so a file that is not UTF-8 stops it before any change.
 update refuses a clone whose HEAD does not contain the recorded commit. It merges the changes between the recorded commit (base) and the clone's HEAD (new) three ways,
 keeping the project's own changes, and prints a changelog: the PR titles of the merges that changed
-shipped files or CLAUDE.md sections, and the decisions added and removed. It also removes from
-.claude/settings.json every hook whose script the update deleted, so no hook points at a missing file.
+shipped files or CLAUDE.md sections, and the decisions added and removed.
 
 Prints one line per action, then a `needs you:` list of what the agent must settle with the user.
 Exit code 0 when that list is empty, 1 when it is not, 2 on an error (`error: ...` on stderr).
@@ -41,7 +40,6 @@ from kb_check import COMMENT, is_decision_file  # noqa: E402  (read decision pag
 
 MANIFEST = "setup/manifest.json"
 RECORD = ".claude/workflow.json"
-SETTINGS = ".claude/settings.json"
 DECISION = re.compile(r"^## (D-\d+):[ \t]*(.*)$", re.MULTILINE)  # kb_check's, plus the title
 
 
@@ -349,43 +347,6 @@ def decisions(src):
     return found
 
 
-def drop_dead_hooks(run, deleted):
-    """Remove from the project's settings every hook whose command names a file the update deleted: a
-    hook whose script is gone fails, and a PreToolUse one blocks the tool call."""
-    raw = run.read(SETTINGS)
-    if raw is None or not deleted:
-        return
-    try:
-        settings = json.loads(raw)
-    except json.JSONDecodeError as e:
-        raise SetupError(f"{SETTINGS} is not valid JSON: {e}")
-    events = settings.get("hooks")
-    if not isinstance(events, dict):
-        return
-    for event in list(events):
-        for group in events[event]:
-            keep = []
-            for hook in group.get("hooks", []):
-                command = hook.get("command", "")
-                if any(path in command for path in deleted):
-                    run.did(f"removed hook {event}: {command} (its script was removed from the workflow)")
-                else:
-                    keep.append(hook)
-            group["hooks"] = keep
-        events[event] = [g for g in events[event] if g.get("hooks")]
-        if not events[event]:
-            del events[event]
-    if json.dumps(settings) == json.dumps(json.loads(raw)):
-        return
-    if not events:
-        del settings["hooks"]
-    if settings:
-        run.write(SETTINGS, json.dumps(settings, indent=2) + "\n")
-    else:
-        run.delete(SETTINGS)
-        run.did(f"deleted {SETTINGS} (nothing left in it)")
-
-
 def sections_changed(clone, merge, headings):
     """Whether the merge changed one of the CLAUDE.md sections that ship."""
     texts = [git(clone, "show", f"{rev}:CLAUDE.md", check=False) for rev in (f"{merge}^1", merge)]
@@ -510,8 +471,6 @@ def update(clone, target):
             run.did(f"updated the {what}" if result == n.encode() else f"merged the {what}")
     if claude_md != original:
         run.write("CLAUDE.md", claude_md)
-
-    drop_dead_hooks(run, [p for p in base.ships - new.ships if not run.path(p).exists()])
 
     templates = [glob_pattern(g) for g in new.manifest["templates"]]
     changed = [p for p in sorted(base.ships | new.ships)

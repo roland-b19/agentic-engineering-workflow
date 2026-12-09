@@ -3,7 +3,7 @@
 A portable, project-agnostic agentic engineering workflow for Claude Code: rules, skills and a knowledge base that Claude follows automatically, end to end, in any coding project.
 
 ## Current state
-Foundation phase, cut to its core: the knowledge base, planning, testing, PRs and CI, and a model and effort for each subagent and session. Built and installed in one real project, update not yet tried there; details in [status](status.md).
+Foundation phase, cut to its core: the knowledge base, planning, testing, PRs and CI, and a model and effort for each subagent and session. Built, installed in two real projects and updated in both; details in [status](status.md).
 
 ## Pages
 - [domain](domain.md) — what the workflow is and for whom, plus the Claude Code behaviour every design depends on
