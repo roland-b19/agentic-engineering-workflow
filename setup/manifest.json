@@ -6,5 +6,5 @@
     ".claude/skills/maintain-kb/assets/*.md",
     ".claude/skills/merge-branch/references/setup-github.md"
   ],
-  "repo_only": ["CLAUDE.md", "docs/**", "tests/**", "scripts/**", ".github/**", ".gitignore", "setup/**"]
+  "repo_only": ["CLAUDE.md", "README.md", "docs/**", "tests/**", "scripts/**", ".github/**", ".gitignore", "setup/**"]
 }
