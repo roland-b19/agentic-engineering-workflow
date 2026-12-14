@@ -3,7 +3,7 @@
 How to put this workflow into another project and keep it current. This page is for the user; the agent's own procedure is [SETUP.md](SETUP.md).
 
 ## Once per machine
-1. `gh auth login`, with an account that can read this private repo.
+1. `gh auth login`.
 2. Python 3.9 or later on the PATH as `python3`.
 3. Copy the personal skill: `mkdir -p ~/.claude/skills/install-workflow && cp setup/install-workflow/SKILL.md ~/.claude/skills/install-workflow/`. Later changes reach you on their own: each run offers to update your copy (SETUP.md, Start step).
 
@@ -38,6 +38,6 @@ Nothing of this repo's own knowledge base, tests, CI or check command goes along
 The workflow picks the model and effort only for subagents and new sessions (the model and effort section of `CLAUDE.md`). The main session's are yours: run it on Opus at high effort, with `claude --model opus --effort high`, or `/model` inside a session.
 
 ## When something goes wrong
-- "no access" or a failed clone: run `gh auth status`, and check the account can open this repo on GitHub.
+- "no access" or a failed clone: run `gh auth status`, and check you can open this repo on GitHub.
 - "no commit on GitHub": push a first commit, then ask again.
 - A review finding in a copied skill is listed in the PR as "report to the workflow repo", not fixed in the project: fix it here, and the next update brings it to every project.
